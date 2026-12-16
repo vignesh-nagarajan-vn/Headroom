@@ -1,0 +1,125 @@
+# Headroom config. `python -m headroom init` copies this to %APPDATA%\Headroom\headroom.toml
+# (~/.config/headroom elsewhere, or $HEADROOM_HOME). Keys never go in this file: put them in
+# secrets.env beside it, one KEY=value per line.
+#
+# One account per provider. Headroom tracks each provider's free quota for a single key. Do not
+# add several keys or accounts for one provider to multiply its free limits: that breaks those
+# providers' terms, and Headroom has no support for it on purpose.
+
+[server]
+port = 8420             # binds 127.0.0.1 only
+retention_days = 14     # finished jobs are deleted after this
+daily_reset = "00:00 UTC"   # default daily quota reset; providers can override
+
+[digest]
+# digest only reads files under these folders. Secrets files (.env*, *.pem, *.key, id_*,
+# *credentials*, *secret*) are never read, wherever they are.
+allowed_roots = ["~/Projects"]
+max_bytes = 2_000_000   # hard cap on bytes read per digest call
+
+[privacy]
+# Requests touching these paths are always private: only providers with private_ok may see them.
+private_paths = []
+
+[value]
+plan_usd = 20                       # Claude Pro, per month
+baseline_model = "claude-sonnet-5-5"  # Headroom savings are priced at this model, to stay conservative
+overhead_tokens = 400               # Claude's own cost per pool call: the tool call plus the result
+
+# Task classes: ordered provider:model targets. The router takes the first target that is
+# enabled, not cooling down, has quota left, fits the context, and is allowed for the privacy level.
+[classes]
+quick = ["groq:openai/gpt-oss-120b", "gemini:gemini-3.8-flash", "nvidia:openai/gpt-oss-120b",
+         "openrouter:z-ai/glm-5.3:free", "lyra:lyra-main"]
+bulk = ["lyra:lyra-bulk", "groq:openai/gpt-oss-20b", "nvidia:meta/llama-3.3-70b-instruct",
+        "gemini:gemini-3.8-flash", "cerebras:gpt-oss-120b"]
+long = ["gemini:gemini-3.8-flash", "gemini:gemini-4-hydrogen", "openrouter:z-ai/glm-5.3:free",
+        "openrouter:nvidia/nemotron-3.5-lightning:free", "lyra:lyra-main"]
+code = ["openrouter:z-ai/glm-5.3:free", "nvidia:z-ai/glm-5.3", "groq:openai/gpt-oss-120b",
+        "gemini:gemini-3.8-flash", "lyra:lyra-main"]
+
+# Providers. Every one is an OpenAI-compatible chat completions API, so any other such API can
+# be added the same way. limits: rpm/rpd = requests per minute/day, tpm/tpd = tokens.
+# Limits at provider level cover the whole account; limits under a model cover that model.
+# Left out (checked 2026-12-16): GitHub Models was retired on 2026-07-30, and Mistral's free
+# mode no longer includes API access.
+
+# Lyra, my home GPU server, through its LiteLLM gateway over Tailscale. Free, unlimited, slow,
+# and the only provider trusted with private code. Enable it once Lyra is running (January 2027).
+[providers.lyra]
+base_url = "http://lyra:4000/v1"
+key_env = "LYRA_API_KEY"
+enabled = false
+private_ok = true
+concurrency = 1         # one card in single-GPU mode: main and bulk share it
+timeout = 600
+models."lyra-main" = { context = 32768 }
+models."lyra-bulk" = { context = 16384 }
+
+# Google AI Studio (Gemini). checked 2026-12-16
+# The free tier is used to improve Google's products and human reviewers may read inputs and
+# outputs (AI Studio terms, Unpaid Services), so it is never private_ok.
+# Google no longer publishes free text-model limits; the numbers below are a cautious start.
+# Read your real ones at https://aistudio.google.com/rate-limit and edit. Limits are per project.
+[providers.gemini]
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+key_env = "GEMINI_API_KEY"
+daily_reset = "00:00 America/Los_Angeles"   # RPD resets at midnight Pacific
+models."gemini-3.8-flash" = { context = 1048576, limits = { rpm = 10, rpd = 250, tpm = 250000 } }
+models."gemini-4-hydrogen" = { context = 1048576, limits = { rpm = 5, rpd = 100, tpm = 250000 } }
+
+# Groq. checked 2026-12-16 (free plan, per model). Sends x-ratelimit-* headers.
+[providers.groq]
+base_url = "https://api.groq.com/openai/v1"
+key_env = "GROQ_API_KEY"
+models."openai/gpt-oss-120b" = { context = 131072, limits = { rpm = 10, rpd = 100, tpm = 8000, tpd = 200000 } }
+models."openai/gpt-oss-20b" = { context = 131072, limits = { rpm = 10, rpd = 100, tpm = 8000, tpd = 200000 } }
+
+# OpenRouter free models (ids ending in :free). checked 2026-12-16
+# 20 requests/minute and 50/day across all free models; 1000/day once $10 of credits has ever
+# been bought. Free-model hosts may log prompts, so never private_ok.
+[providers.openrouter]
+base_url = "https://openrouter.ai/api/v1"
+key_env = "OPENROUTER_API_KEY"
+limits = { rpm = 20, rpd = 50 }
+models."z-ai/glm-5.3:free" = { context = 1000000 }
+models."nvidia/nemotron-3.5-lightning:free" = { context = 1000000 }
+models."google/gemma-4-31b-it:free" = { context = 262144 }
+
+# NVIDIA NIM (build.nvidia.com). checked 2026-12-16
+# 40 requests/minute per account. NVIDIA's docs give no number; this is the figure its
+# developer forum reports. Context sizes are not listed, so these are cautious.
+[providers.nvidia]
+base_url = "https://integrate.api.nvidia.com/v1"
+key_env = "NVIDIA_API_KEY"
+limits = { rpm = 40 }
+models."openai/gpt-oss-120b" = { context = 131072 }
+models."meta/llama-3.3-70b-instruct" = { context = 131072 }
+models."z-ai/glm-5.3" = { context = 131072 }
+
+# Cerebras. checked 2026-12-16
+# No lasting free tier: $5 of trial credits after adding a payment method, gone after 30 days.
+# Off by default; turn it on while trial credits last.
+[providers.cerebras]
+base_url = "https://api.cerebras.ai/v1"
+key_env = "CEREBRAS_API_KEY"
+enabled = false
+models."gpt-oss-120b" = { context = 65536, limits = { rpm = 5, tpm = 30000, tpd = 1000000 } }
+models."qwen-3.8-27b" = { context = 65536, limits = { rpm = 300, tpm = 150000 } }
+
+# Claude API prices, USD per million tokens: input, 5-minute cache write, 1-hour cache write,
+# cache read, output. Matched by longest model-id prefix.
+# checked 2026-12-16 at https://platform.claude.com/docs/en/about-claude/pricing
+# Haiku 5.5 is priced higher above 100K-token prompts ($0.50 / $2.50); this uses the base tier.
+[prices]
+"claude-fable-5-2" = { input = 8, cache_write = 10, cache_write_1h = 16, cache_read = 0.20, output = 40 }
+"claude-fable-5-1" = { input = 10, cache_write = 12.5, cache_write_1h = 20, cache_read = 0.25, output = 50 }
+"claude-fable-5" = { input = 10, cache_write = 12.5, cache_write_1h = 20, cache_read = 1.00, output = 50 }
+"claude-opus-5-5" = { input = 4, cache_write = 5, cache_write_1h = 8, cache_read = 0.20, output = 20 }
+"claude-opus-5" = { input = 5, cache_write = 6.25, cache_write_1h = 10, cache_read = 0.50, output = 25 }
+"claude-opus-4" = { input = 5, cache_write = 6.25, cache_write_1h = 10, cache_read = 0.50, output = 25 }
+"claude-sonnet-5-5" = { input = 2, cache_write = 2.5, cache_write_1h = 4, cache_read = 0.10, output = 10 }
+"claude-sonnet-5" = { input = 2, cache_write = 2.5, cache_write_1h = 4, cache_read = 0.20, output = 10 }
+"claude-sonnet-4" = { input = 3, cache_write = 3.75, cache_write_1h = 6, cache_read = 0.30, output = 15 }
+"claude-haiku-5-5" = { input = 0.10, cache_write = 0.125, cache_write_1h = 0.20, cache_read = 0.01, output = 0.50 }
+"claude-haiku-4" = { input = 1, cache_write = 1.25, cache_write_1h = 2, cache_read = 0.10, output = 5 }
