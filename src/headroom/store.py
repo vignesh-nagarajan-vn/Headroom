@@ -52,6 +52,11 @@ class Store:
         with self._lock:
             return self._db.execute(sql, args).lastrowid or 0
 
+    def n(self, sql: str, args: tuple = ()) -> int:
+        """Execute a write; returns the number of rows changed."""
+        with self._lock:
+            return self._db.execute(sql, args).rowcount
+
     # requests ----------------------------------------------------------------------------
     def log_request(self, *, provider: str, model: str, status: int, input_tokens: int = 0,
                     output_tokens: int = 0, latency_ms: int = 0, error: str | None = None,

@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
@@ -15,6 +14,7 @@ from .jobs import Jobs
 from .providers import estimate_tokens
 from .router import Answer, PoolExhausted, Router, StructuredOutputError
 from .store import Store
+from .usage import Usage
 
 MAP_PARALLEL = 4
 MAX_MAP_ITEMS = 1000
@@ -33,12 +33,11 @@ def iso(ts: float | None) -> str | None:
 
 
 class Headroom:
-    def __init__(self, cfg: Config, store: Store, router: Router,
-                 window: Callable[[], dict | None] | None = None):
+    def __init__(self, cfg: Config, store: Store, router: Router, usage: Usage | None = None):
         self.cfg = cfg
         self.store = store
         self.router = router
-        self.window = window or (lambda: None)
+        self.usage = usage
         self.jobs = Jobs(store, self._execute)
 
     # accounting: what each tool call cost Claude, to set against what the pool did ------------
@@ -229,6 +228,16 @@ class Headroom:
     def cancel(self, job_id: str) -> dict:
         self._job(job_id)
         return {"job_id": job_id, "cancelled": self.jobs.cancel(job_id)}
+
+    def window(self) -> dict | None:
+        if self.usage is None:
+            return None
+        w = self.usage.window()
+        out = {"used_pct": w["used_pct"], "source": w["source"],
+               "resets_at": iso(w["resets_at"])}
+        if w["used_pct"] is None:
+            out["note"] = "not calibrated yet: no limit hit or status line data recorded"
+        return out
 
     def pool(self) -> dict:
         providers = []

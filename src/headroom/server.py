@@ -171,6 +171,8 @@ def build_app(h: Headroom, token: str, background: bool = True) -> Starlette:
             if background:
                 tasks.append(asyncio.create_task(h.jobs.run()))
                 tasks.append(asyncio.create_task(housekeeping(h)))
+                if h.usage:
+                    tasks.append(asyncio.create_task(scan_usage(h)))
             try:
                 yield
             finally:
@@ -183,6 +185,16 @@ def build_app(h: Headroom, token: str, background: bool = True) -> Starlette:
                     lifespan=lifespan)
     app.add_middleware(Guard, token=token, port=port)
     return app
+
+
+async def scan_usage(h: Headroom) -> None:
+    """Keep up with Claude Code's transcripts: once at start (may take a while), then often."""
+    while True:
+        try:
+            await asyncio.to_thread(h.usage.scan)
+        except Exception:
+            log.exception("transcript scan failed")
+        await asyncio.sleep(60)
 
 
 async def housekeeping(h: Headroom) -> None:
@@ -198,10 +210,12 @@ def build_headroom(cfg: config.Config) -> Headroom:
     from .providers import Client
     from .router import Router
     from .store import Store
+    from .usage import Usage
 
     cfg.home.mkdir(parents=True, exist_ok=True)
     store = Store(cfg.home / "headroom.db")
-    return Headroom(cfg, store, Router(cfg, store, Client()))
+    usage = Usage(cfg, store)
+    return Headroom(cfg, store, Router(cfg, store, Client()), usage=usage)
 
 
 def serve() -> int:
