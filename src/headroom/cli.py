@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import secrets
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -16,6 +18,7 @@ from .providers import Client, ProviderError
 
 REPO = Path(__file__).resolve().parents[2]
 EXAMPLE = REPO / "headroom.example.toml"
+TASK_NAME = "Headroom"
 
 SECRETS_TEMPLATE = """# Headroom secrets. Never commit this file. One KEY=value per line.
 HEADROOM_TOKEN={token}
@@ -144,6 +147,61 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
+TASK_XML = """<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>Headroom: local pool of free compute for Claude Code</Description>
+  </RegistrationInfo>
+  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{user}</UserId></LogonTrigger></Triggers>
+  <Principals><Principal id="Author"><UserId>{user}</UserId>
+    <LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <RestartOnFailure><Interval>PT1M</Interval><Count>3</Count></RestartOnFailure>
+  </Settings>
+  <Actions Context="Author"><Exec><Command>{command}</Command>
+    <Arguments>-m headroom serve</Arguments><WorkingDirectory>{cwd}</WorkingDirectory></Exec>
+  </Actions>
+</Task>
+"""
+
+
+def task_xml() -> str:
+    """Logon task for this user only (no admin needed), no time limit, runs on battery."""
+    from xml.sax.saxutils import escape
+
+    user = f"{os.environ.get('USERDOMAIN', '')}\\{os.environ.get('USERNAME', '')}".lstrip("\\")
+    pythonw = Path(sys.executable).with_name("pythonw.exe")
+    return TASK_XML.format(user=escape(user), command=escape(str(pythonw)),
+                           cwd=escape(str(REPO)))
+
+
+def cmd_autostart(args: argparse.Namespace) -> int:
+    if sys.platform != "win32":
+        print("autostart uses Windows Task Scheduler. Elsewhere, run "
+              "`uv run python -m headroom serve` from a systemd user unit or launchd agent.")
+        return 1
+    if args.state == "off":
+        r = subprocess.run(["schtasks", "/Delete", "/TN", TASK_NAME, "/F"],
+                           capture_output=True, text=True)
+        print(r.stdout.strip() or r.stderr.strip())
+        return r.returncode
+    xml = config.home() / "autostart.xml"
+    xml.parent.mkdir(parents=True, exist_ok=True)
+    xml.write_text(task_xml(), encoding="utf-16")
+    r = subprocess.run(["schtasks", "/Create", "/TN", TASK_NAME, "/XML", str(xml), "/F"],
+                       capture_output=True, text=True)
+    xml.unlink(missing_ok=True)
+    print(r.stdout.strip() or r.stderr.strip())
+    if r.returncode == 0:
+        print(f"Headroom starts at logon without a console. Start it now: "
+              f"schtasks /Run /TN {TASK_NAME}")
+    return r.returncode
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     from .server import serve
 
@@ -159,5 +217,9 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(fn=cmd_init)
     sub.add_parser("serve", help="run the server").set_defaults(fn=cmd_serve)
     sub.add_parser("check", help="validate config and ping providers").set_defaults(fn=cmd_check)
+    p = sub.add_parser("autostart", help="start the server at logon (Windows)")
+    p.add_argument("state", choices=["on", "off"])
+    p.set_defaults(fn=cmd_autostart)
+    sub.add_parser("statusline", help="print the Claude Code status line (reads stdin)")
     args = ap.parse_args(argv)
     return args.fn(args)

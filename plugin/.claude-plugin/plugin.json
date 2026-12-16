@@ -1,0 +1,9 @@
+{
+  "name": "headroom",
+  "version": "0.1.0",
+  "description": "Hand side work from Claude Code to a local pool of free compute.",
+  "author": { "name": "Vignesh Nagarajan" },
+  "homepage": "https://github.com/vignesh-nagarajan-vn/Headroom",
+  "repository": "https://github.com/vignesh-nagarajan-vn/Headroom",
+  "keywords": ["delegation", "free-tier", "mcp"]
+}

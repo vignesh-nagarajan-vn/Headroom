@@ -1,0 +1,11 @@
+{
+  "name": "headroom",
+  "owner": { "name": "Vignesh Nagarajan" },
+  "plugins": [
+    {
+      "name": "headroom",
+      "source": "./plugin",
+      "description": "Hand side work from Claude Code to a local pool of free compute."
+    }
+  ]
+}
