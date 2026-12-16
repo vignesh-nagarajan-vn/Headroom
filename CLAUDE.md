@@ -80,7 +80,8 @@ Headroom/
 │   ├── .mcp.json                HTTP MCP at 127.0.0.1:8420 with ${HEADROOM_TOKEN}
 │   └── skills/headroom-delegate/SKILL.md
 ├── docs/
-│   └── design.md                design choices and trade-offs
+│   ├── design.md                design choices and trade-offs
+│   └── setup.md                 running Headroom on someone else's machine
 ├── src/headroom/
 │   ├── __init__.py
 │   ├── __main__.py              routes `statusline` before importing anything heavy
