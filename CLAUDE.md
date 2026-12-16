@@ -53,7 +53,7 @@ Tests need no network or keys: providers are an `httpx.MockTransport` (`tests/co
 - Value is priced at Sonnet 5.5 to stay conservative. Prices include 1-hour cache writes, since transcripts split them out.
 - Dashboard routing changes are SQLite overrides; the TOML is never rewritten.
 - Autostart is a per-user Task Scheduler entry from XML: no admin, no 72-hour limit, runs on battery.
-- Presets checked 2026-12-16: GitHub Models (retired 2026-07-30) and Mistral (free mode has no API) left out; Cerebras off (trial credits only); Gemini text limits unpublished, so the config has cautious guesses; NVIDIA's 40 rpm is from its forum.
+- Presets checked 2026-12-16: GitHub Models (retired 2026-07-30) and Mistral (free mode has no API) left out; Cerebras left out (trial credits only); Gemini text limits unpublished, so the config has cautious guesses; NVIDIA's 40 rpm is from its forum.
 
 ## Open work
 
@@ -100,7 +100,8 @@ Headroom/
 │   ├── server.py                Starlette app, MCP server, Guard middleware, serve()
 │   ├── api.py                   dashboard JSON API and routing overrides
 │   ├── statusline.py            stdlib-only status line command
-│   └── dashboard.html           the dashboard: inline CSS and JS, no build
+│   ├── dashboard.html           the dashboard: inline CSS and JS, no build
+│   └── fonts/                   Overpass and Overpass Mono woff2, OFL.txt (served at /fonts)
 └── tests/
     ├── conftest.py              example config fixture, MockProvider
     ├── fixtures/transcript.jsonl  scrubbed real transcript ending in a limit hit

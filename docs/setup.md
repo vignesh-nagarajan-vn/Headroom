@@ -33,7 +33,6 @@ Each provider's free tier needs its own account and key. Use one account per pro
 | Groq | [console.groq.com/keys](https://console.groq.com/keys) | Fast. About 100 requests a day per model on the free plan. |
 | OpenRouter | [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys) | Only `:free` models are used. 50 requests a day across them. |
 | NVIDIA NIM | [build.nvidia.com](https://build.nvidia.com) | Open models. A per-minute limit, no daily cap. |
-| Cerebras | [cloud.cerebras.ai](https://cloud.cerebras.ai) | Trial credits only, so it ships switched off. |
 
 The limits behind these notes, with the date each was checked, are in `headroom.example.toml`. Free tiers change often, so check them again before relying on them.
 

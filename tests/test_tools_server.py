@@ -137,10 +137,10 @@ def test_cancel(cfg, mock):
 
 
 def test_pool_summary(cfg, mock):
-    cfg.providers["cerebras"].enabled = False
+    cfg.providers["lyra"].enabled = False
     p = make(cfg, mock).pool()
     states = {x["name"]: x["status"] for x in p["providers"]}
-    assert states["cerebras"] == "disabled" and states["groq"] == "up"
+    assert states["lyra"] == "disabled" and states["groq"] == "up"
     assert p["queue"] == {"queued": 0, "running": 0}
     groq = next(x for x in p["providers"] if x["name"] == "groq")
     assert groq["requests_left_today"] == 200

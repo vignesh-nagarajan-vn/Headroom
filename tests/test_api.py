@@ -30,6 +30,11 @@ def test_dashboard_state_log_and_routing(cfg, mock, tmp_path):
         async with client(app) as c:
             page = (await c.get("/")).text
             assert 'content="tok"' in page and "fetch(" in page and "cdn" not in page.lower()
+            assert "googleapis" not in page  # fonts are bundled, the page works offline
+            font = await c.get("/fonts/overpass.woff2")
+            assert font.status_code == 200 and font.content[:4] == b"wOF2"
+            assert (await c.get("/fonts/OFL.txt")).status_code == 404
+            assert (await c.get("/fonts/..%2Fapi.py")).status_code == 404
             s = (await c.get("/api/state")).json()
             assert {p["name"] for p in s["pool"]} == set(cfg.providers)
             assert s["value"]["headroom"]["today"]["calls"] == 1
@@ -64,12 +69,11 @@ def test_statusline_endpoint_records_rate_limits(cfg, mock, tmp_path):
     async def go():
         async with client(app) as c:
             r = (await c.get("/api/statusline")).json()
-            assert r["window_pct"] is None and r["enabled"] == 4  # lyra, cerebras off
+            assert r["window_pct"] is None and r["enabled"] == 4  # lyra off
         async with client(app, Authorization="Bearer tok") as c:
             r = (await c.post("/api/statusline", json=body)).json()
             assert r["window_pct"] == 62 and r["window_source"] == "status line"
             assert r["up"] == 4 and r["pool_left_pct"] == 100
 
     cfg.providers["lyra"].enabled = False
-    cfg.providers["cerebras"].enabled = False
     asyncio.run(go())

@@ -97,7 +97,7 @@ Headroom is one Python process: the MCP server, the job workers, the transcript 
 
 SQLite holds the request log (which doubles as the quota counters), tool calls, jobs, Claude usage and routing overrides. Jobs survive restarts: a job that was running goes back to the queue, and a `map` job keeps the items it already finished. Finished jobs are deleted after the retention period.
 
-The dashboard is one HTML file with inline CSS and vanilla JS. There is no build step, framework or CDN, so it works offline. It polls the API every five seconds. Routing changes from the dashboard are stored as overrides in SQLite. The TOML file is never rewritten, so comments and formatting survive, and "reset to config" just deletes the overrides.
+The dashboard is one HTML file with inline CSS and vanilla JS. There is no build step, framework or CDN, so it works offline. Its font, Overpass, is modeled on US highway signage to match the clearance-sign theme; the two woff2 files ship in the package under the SIL Open Font License. It polls the API every five seconds. Routing changes from the dashboard are stored as overrides in SQLite. The TOML file is never rewritten, so comments and formatting survive, and "reset to config" just deletes the overrides.
 
 Security is sized for a localhost service. The server binds `127.0.0.1` only. Requests whose `Host` header isn't `127.0.0.1` or `localhost` are refused (DNS rebinding), and state-changing requests from another origin are refused too. `/mcp` and every state-changing API call need the bearer token that `init` generates. Claude Code reads it from `HEADROOM_TOKEN`, and the dashboard page is served with it embedded, which only same-origin pages can read.
 

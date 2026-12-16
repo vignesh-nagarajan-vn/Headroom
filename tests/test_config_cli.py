@@ -74,13 +74,13 @@ def test_statusline_offer_never_overwrites(tmp_path):
 
 
 def test_check_pings_enabled_providers(cfg, mock):
-    cfg.providers["cerebras"].enabled = False
+    cfg.providers["lyra"].enabled = False
     cfg.secrets.pop("NVIDIA_API_KEY")
     mock.script["api.groq.com"] = [(429, "slow down", {})]
     client = Client(mock.transport)
     out = asyncio.run(cli.ping_all(cfg, client))
     rows = {r[0]: r for r in out}
-    assert rows["cerebras"][3] == "disabled"
+    assert rows["lyra"][3] == "disabled"
     assert rows["nvidia"][2] == "missing"
     assert rows["groq"][3].startswith("HTTP 429")
     assert rows["gemini"][3].startswith("ok")

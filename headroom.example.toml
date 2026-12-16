@@ -32,7 +32,7 @@ overhead_tokens = 400               # Claude's own cost per pool call: the tool 
 quick = ["groq:openai/gpt-oss-120b", "gemini:gemini-3.8-flash", "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
          "openrouter:z-ai/glm-5.3:free", "lyra:lyra-main"]
 bulk = ["lyra:lyra-bulk", "groq:openai/gpt-oss-20b", "nvidia:nvidia/nemotron-3.5-lightning-30b-a3b",
-        "gemini:gemini-3.8-flash", "cerebras:gpt-oss-120b"]
+        "gemini:gemini-3.8-flash"]
 long = ["gemini:gemini-3.8-flash", "gemini:gemini-4-hydrogen", "openrouter:z-ai/glm-5.3:free",
         "openrouter:nvidia/nemotron-3.5-lightning:free", "lyra:lyra-main"]
 code = ["openrouter:z-ai/glm-5.3:free", "nvidia:z-ai/glm-5.3-flash", "groq:openai/gpt-oss-120b",
@@ -41,8 +41,8 @@ code = ["openrouter:z-ai/glm-5.3:free", "nvidia:z-ai/glm-5.3-flash", "groq:opena
 # Providers. Every one is an OpenAI-compatible chat completions API, so any other such API can
 # be added the same way. limits: rpm/rpd = requests per minute/day, tpm/tpd = tokens.
 # Limits at provider level cover the whole account; limits under a model cover that model.
-# Left out (checked 2026-12-16): GitHub Models was retired on 2026-07-30, and Mistral's free
-# mode no longer includes API access.
+# Left out (checked 2026-12-16): GitHub Models was retired on 2026-07-30, Mistral's free mode
+# no longer includes API access, and Cerebras only gives 30 days of trial credits.
 
 # Lyra, my home GPU server, through its LiteLLM gateway over Tailscale. Free, unlimited, slow,
 # and the only provider trusted with private code. Enable it once Lyra is running (January 2027).
@@ -98,16 +98,6 @@ limits = { rpm = 40 }
 models."nvidia/nemotron-3-ultra-550b-a55b" = { context = 131072 }
 models."nvidia/nemotron-3.5-lightning-30b-a3b" = { context = 131072 }
 models."z-ai/glm-5.3-flash" = { context = 131072 }
-
-# Cerebras. checked 2026-12-16
-# No lasting free tier: $5 of trial credits after adding a payment method, gone after 30 days.
-# Off by default; turn it on while trial credits last.
-[providers.cerebras]
-base_url = "https://api.cerebras.ai/v1"
-key_env = "CEREBRAS_API_KEY"
-enabled = false
-models."gpt-oss-120b" = { context = 65536, limits = { rpm = 5, tpm = 30000, tpd = 1000000 } }
-models."qwen-3.8-27b" = { context = 65536, limits = { rpm = 300, tpm = 150000 } }
 
 # Claude API prices, USD per million tokens: input, 5-minute cache write, 1-hour cache write,
 # cache read, output. Matched by longest model-id prefix.

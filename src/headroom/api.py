@@ -8,13 +8,14 @@ import time
 from pathlib import Path
 
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse
+from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
 from . import value
 from .tools import Headroom
 
 DASHBOARD = Path(__file__).with_name("dashboard.html")
+FONTS = Path(__file__).with_name("fonts")  # Overpass, SIL Open Font License (fonts/OFL.txt)
 LOG_LIMIT = 100
 SLOW_TTL = 30.0  # seconds: month cost and window estimate are cached this long
 
@@ -143,8 +144,17 @@ def routes(h: Headroom, token: str) -> list[Route]:
                 slow.get(force=True)
         return JSONResponse(await asyncio.to_thread(statusline_summary, h, slow.get()))
 
+    async def font(request: Request) -> Response:
+        name = request.path_params["name"]
+        path = FONTS / name
+        if not name.endswith(".woff2") or path.parent != FONTS or not path.is_file():
+            return Response(status_code=404)
+        return Response(path.read_bytes(), media_type="font/woff2",
+                        headers={"Cache-Control": "max-age=604800"})
+
     return [
         Route("/", dashboard),
+        Route("/fonts/{name}", font),
         Route("/api/state", state),
         Route("/api/log", log),
         Route("/api/routing", set_routing, methods=["POST"]),
