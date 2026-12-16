@@ -19,6 +19,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
 
 from . import config
+from .api import routes
 from .tools import EXPECTED, Headroom
 
 log = logging.getLogger("headroom.server")
@@ -181,7 +182,8 @@ def build_app(h: Headroom, token: str, background: bool = True) -> Starlette:
                 await asyncio.gather(*tasks, return_exceptions=True)
                 await h.router.client.aclose()
 
-    app = Starlette(routes=[Route("/healthz", healthz), Mount("/", app=mcp_app)],
+    app = Starlette(routes=[Route("/healthz", healthz), *routes(h, token),
+                            Mount("/", app=mcp_app)],
                     lifespan=lifespan)
     app.add_middleware(Guard, token=token, port=port)
     return app

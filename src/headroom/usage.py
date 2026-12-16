@@ -103,6 +103,7 @@ class Usage:
         self.cfg = cfg
         self.store = store
         self.dirs = dirs
+        self.scanning = False
         with store._lock:
             store._db.executescript(SCHEMA)
 
@@ -110,6 +111,17 @@ class Usage:
     def scan(self, now: float | None = None) -> int:
         """Read what's new in every recent transcript. Returns new usage entries."""
         now = now or time.time()
+        first = not self.store.get("scanned")
+        self.scanning = first
+        try:
+            added = self._scan_dirs(now)
+        finally:
+            self.scanning = False
+        if first:
+            self.store.put("scanned", now)
+        return added
+
+    def _scan_dirs(self, now: float) -> int:
         offsets = {r["path"]: r["offset"] for r in self.store.q("SELECT * FROM claude_files")}
         added = 0
         for d in (self.dirs if self.dirs is not None else projects_dirs()):
@@ -186,16 +198,11 @@ class Usage:
             cur.last = e.ts
         return [b for b in out if b.end > since]
 
-    def calibrate(self) -> None:
-        """Give each limit message that lacks one the cost of its block up to the hit."""
-        rows = self.store.q("SELECT * FROM limit_samples WHERE limit_usd IS NULL")
-        for r in rows:
-            end = r["resets_at"] or r["ts"]
-            start = end - WINDOW if r["resets_at"] else r["ts"] - WINDOW
-            cost = sum(self.cost(e) for e in self.entries(start) if e.ts <= r["ts"])
-            if cost > 0:
-                self.store.x("UPDATE limit_samples SET limit_usd = ? WHERE key = ?",
-                             (cost, r["key"]))
+    def hit_cost(self, ts: float, resets_at: float | None) -> float:
+        """Cost of the block a limit message ended, up to the message. Computed from the data
+        each time, never stored, so a scan that is still catching up can't skew it."""
+        start = (resets_at or ts) - WINDOW
+        return sum(self.cost(e) for e in self.entries(start) if e.ts <= ts)
 
     def record_hit(self, now: float | None = None) -> dict:
         """The dashboard's "I just hit my limit" button."""
@@ -227,10 +234,12 @@ class Usage:
         return bs[-1] if bs and bs[-1].start <= now < bs[-1].end else None
 
     def limit_estimate(self) -> tuple[float | None, int]:
-        self.calibrate()
-        rows = self.store.q("SELECT limit_usd FROM limit_samples WHERE limit_usd > 0"
-                            " ORDER BY ts DESC LIMIT ?", (SAMPLES,))
-        vals = [r["limit_usd"] for r in rows]
+        """Median limit over the most recent samples: limit messages in the transcripts,
+        the dashboard button, and status line readings."""
+        rows = self.store.q("SELECT * FROM limit_samples ORDER BY ts DESC LIMIT ?", (SAMPLES,))
+        vals = [r["limit_usd"] if r["source"] != "transcript"
+                else self.hit_cost(r["ts"], r["resets_at"]) for r in rows]
+        vals = [v for v in vals if v and v > 0]
         return (statistics.median(vals) if vals else None), len(vals)
 
     def window(self, now: float | None = None) -> dict:
@@ -238,6 +247,7 @@ class Usage:
         b = self.current_block(now)
         limit, n = self.limit_estimate()
         out = {"used_pct": None, "source": "uncalibrated", "resets_at": b.end if b else None,
+               "scanning": self.scanning,
                "block_cost_usd": round(b.cost, 2) if b else 0.0,
                "limit_usd_est": round(limit, 2) if limit else None, "samples": n,
                "active": b is not None}

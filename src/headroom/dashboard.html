@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="headroom-token" content="__TOKEN__">
+<title>Headroom</title>
+<style>
+:root {
+  --bg: #f7f7f5; --card: #ffffff; --fg: #1d1d1b; --muted: #6b6b66; --faint: #9a9a94;
+  --line: #e6e5e1; --track: #ecebe7; --accent: #2f6f5e; --accent-soft: #e3efe9;
+  --ok: #2f7d4f; --warn: #a86a12; --bad: #b3372e; --off: #8a8a84;
+  --ok-soft: #e4f2e8; --warn-soft: #f7ecd9; --bad-soft: #f6e1de; --off-soft: #eeeeeb;
+  --shadow: 0 1px 2px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141413; --card: #1c1c1a; --fg: #e9e8e4; --muted: #a3a29c; --faint: #75746e;
+    --line: #2c2c29; --track: #2a2a27; --accent: #6fbfa5; --accent-soft: #1f3530;
+    --ok: #6cc28c; --warn: #e0a752; --bad: #ec7d71; --off: #8d8c86;
+    --ok-soft: #1d3125; --warn-soft: #3a2e1b; --bad-soft: #3d2320; --off-soft: #262624;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
+header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px; }
+h1 { font-size: 20px; font-weight: 650; margin: 0; letter-spacing: -.01em; }
+h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+     color: var(--muted); margin: 0 0 12px; }
+.sub { color: var(--muted); font-size: 12.5px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+@media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+        padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 16px; min-width: 0; }
+.wide { overflow-x: auto; }
+.grid .card { margin-bottom: 0; }
+.big { font-size: 38px; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chip { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 99px;
+        background: var(--off-soft); color: var(--muted); white-space: nowrap; }
+.chip.up { background: var(--ok-soft); color: var(--ok); }
+.chip.cool { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.chip.accent { background: var(--accent-soft); color: var(--accent); }
+.bar { height: 6px; background: var(--track); border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.bar.hot > i { background: var(--warn); }
+.bar.full > i { background: var(--bad); }
+.window-bar { margin: 14px 0 10px; height: 8px; }
+p { margin: 8px 0 0; }
+.note { color: var(--faint); font-size: 12px; margin-top: 12px; }
+.money { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.money div { border-left: 2px solid var(--line); padding-left: 12px; }
+.money b { display: block; font-size: 24px; font-weight: 650; letter-spacing: -.01em; }
+.money span { color: var(--muted); font-size: 12px; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px;
+     padding: 6px 10px 8px 0; border-bottom: 1px solid var(--line); }
+td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; }
+.quota { min-width: 150px; }
+.quota .bar { margin-top: 4px; }
+.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
+.muted { color: var(--muted); }
+.scroll { max-height: 460px; overflow: auto; }
+.log td { font-size: 12.5px; padding: 6px 10px 6px 0; }
+.err { color: var(--bad); }
+button { font: inherit; font-size: 12.5px; color: var(--fg); background: var(--card);
+         border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { opacity: .45; cursor: default; }
+button.small { padding: 1px 7px; font-size: 12px; }
+.classes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px;
+           margin-top: 18px; }
+@media (max-width: 900px) { .classes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.classes ol { margin: 0; padding: 0; list-style: none; }
+.classes li { display: flex; align-items: center; gap: 6px; padding: 5px 0;
+              border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.classes li:last-child { border-bottom: 0; }
+.classes li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.classes li.off span { color: var(--faint); text-decoration: line-through; }
+.classes h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+label.toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+input[type=checkbox] { accent-color: var(--accent); }
+.empty { color: var(--faint); padding: 14px 0; }
+#offline { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Headroom</h1>
+    <div class="sub"><span id="offline" class="chip bad">server not responding</span>
+      <span id="updated"></span></div>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="h-window">
+      <h2 id="h-window">Claude window</h2>
+      <div class="row"><span class="big" id="w-pct">–</span><span class="chip" id="w-src"></span></div>
+      <div class="bar window-bar" id="w-bar"><i style="width:0"></i></div>
+      <div class="row" style="justify-content:space-between">
+        <span class="muted" id="w-reset"></span>
+        <button id="hit">I just hit my limit</button>
+      </div>
+      <p id="pro"></p>
+      <div class="note" id="w-note"></div>
+    </section>
+
+    <section class="card" aria-labelledby="h-value">
+      <h2 id="h-value">Headroom value</h2>
+      <div class="money">
+        <div><b id="v-today">–</b><span>today</span></div>
+        <div><b id="v-week">–</b><span>this week</span></div>
+        <div><b id="v-month">–</b><span>this month</span></div>
+      </div>
+      <p id="stretch"></p>
+      <div class="note" id="v-note"></div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="h-pool">
+    <div class="row" style="justify-content:space-between"><h2 id="h-pool">Pool</h2>
+      <span class="sub" id="queue"></span></div>
+    <div class="wide"><table>
+      <thead><tr><th>Provider</th><th>Status</th><th>Requests left today</th>
+        <th>Tokens left today</th><th>Resets</th><th>Private</th></tr></thead>
+      <tbody id="pool"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card" id="routing" aria-labelledby="h-routing">
+    <div class="row" style="justify-content:space-between"><h2 id="h-routing">Routing</h2>
+      <button id="reset">Reset to config</button></div>
+    <table>
+      <thead><tr><th>Provider</th><th>Enabled</th><th>Trusted with private input</th></tr></thead>
+      <tbody id="providers"></tbody>
+    </table>
+    <div class="classes" id="classes"></div>
+    <div class="note">Changes are stored as overrides in Headroom's database. headroom.toml is never rewritten.</div>
+  </section>
+
+  <section class="card" aria-labelledby="h-log">
+    <h2 id="h-log">Log</h2>
+    <div class="scroll wide">
+      <table class="log">
+        <thead><tr><th>Time</th><th>Tool</th><th>Class</th><th>Provider and model</th>
+          <th class="num">Tokens</th><th class="num">Latency</th><th>Result</th>
+          <th class="num">Saved</th></tr></thead>
+        <tbody id="log"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const TOKEN = document.querySelector('meta[name="headroom-token"]').content;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
+  (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const usd = (x) => x == null ? "–" : x !== 0 && Math.abs(x) < 0.01 ? (x < 0 ? "-" : "") + "<$0.01"
+  : (x < 0 ? "-$" : "$") + Math.abs(x).toFixed(Math.abs(x) < 10 ? 2 : 0);
+const num = (x) => x == null ? "–" : x >= 1e6 ? (x / 1e6).toFixed(1) + "M"
+  : x >= 1e4 ? Math.round(x / 1e3) + "K" : x.toLocaleString();
+
+function when(ts) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000), now = new Date();
+  const t = d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+  if (d.toDateString() === now.toDateString()) return t;
+  return d.toLocaleDateString([], {weekday: "short"}) + " " + t;
+}
+
+function bar(left, limit) {
+  if (limit == null) return '<span class="muted">no daily cap</span>';
+  const pct = Math.max(0, Math.min(100, 100 * left / limit));
+  const cls = pct <= 0 ? "full" : pct < 20 ? "hot" : "";
+  return `${num(left)} <span class="muted">of ${num(limit)}</span>
+    <div class="bar ${cls}"><i style="width:${pct}%"></i></div>`;
+}
+
+const STATUS = {"up": "up", "cooling down": "cool", "out of quota": "bad", "unreachable": "bad"};
+
+async function post(path, body) {
+  const r = await fetch(path, {method: "POST", headers: {"Authorization": "Bearer " + TOKEN,
+    "Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+  if (!r.ok) alert((await r.json()).error || r.statusText);
+  return r.ok;
+}
+
+function renderWindow(w, v) {
+  const pct = w && w.used_pct;
+  $("w-pct").textContent = pct == null ? "–" : Math.round(pct) + "%";
+  const src = !w ? "off" : w.source === "status line" ? "from status line"
+    : w.source === "estimate" ? "estimate" : "not calibrated";
+  $("w-src").textContent = src;
+  $("w-src").className = "chip " + (w && w.source === "status line" ? "up" : w && w.source === "estimate" ? "accent" : "");
+  const p = Math.min(100, pct || 0);
+  $("w-bar").className = "bar window-bar " + (p >= 100 ? "full" : p >= 85 ? "hot" : "");
+  $("w-bar").firstElementChild.style.width = p + "%";
+  $("w-reset").textContent = w && w.active && w.resets_at ? "Resets " + when(w.resets_at)
+    : "No active 5-hour window";
+  const pro = v.pro;
+  $("pro").innerHTML = `This month, <b>${usd(pro.paid_so_far_usd)}</b> of the ${usd(pro.plan_usd)}
+    Pro plan bought <b>${usd(pro.api_equivalent_usd)}</b> of API-equivalent usage`
+    + (pro.ratio ? ` (${pro.ratio}x).` : ".");
+  $("w-note").textContent = !w ? "" : w.scanning
+    ? "Reading Claude Code's transcripts for the first time; numbers fill in as it goes."
+    : w.source === "uncalibrated"
+    ? "The window estimate calibrates the first time you hit the limit (or press the button)."
+    : w.source === "estimate"
+      ? `Estimate: this window's usage at API prices (${usd(w.block_cost_usd)}) against the median of ${w.samples} recent limit hit${w.samples === 1 ? "" : "s"} (${usd(w.limit_usd_est)}).`
+      : "Reported by Claude Code's status line.";
+}
+
+function renderValue(v) {
+  const h = v.headroom;
+  $("v-today").textContent = usd(h.today.usd);
+  $("v-week").textContent = usd(h.week.usd);
+  $("v-month").textContent = usd(h.month.usd);
+  $("stretch").innerHTML = v.stretch ? `Headroom stretched Pro by <b>${v.stretch.toFixed(2)}x</b> this month
+    (${h.month.calls} pool call${h.month.calls === 1 ? "" : "s"}, ${num(h.month.pool_tokens)} tokens).`
+    : "No Claude usage recorded this month yet.";
+  $("v-note").textContent = `Estimates: what Claude would have spent doing the pool's work, minus the tool calls, priced at ${h.baseline_model}.`;
+}
+
+function renderPool(pool, queue) {
+  $("pool").innerHTML = pool.map((p) => `<tr>
+    <td><b>${esc(p.name)}</b></td>
+    <td><span class="chip ${STATUS[p.status] || ""}" title="${esc(p.cooldown_reason || "")}">${esc(p.status)}</span>
+      ${p.cooldown_until ? `<span class="muted"> until ${when(p.cooldown_until)}</span>` : ""}</td>
+    <td class="quota">${bar(p.requests_left, p.requests_limit)}</td>
+    <td class="quota">${bar(p.tokens_left, p.tokens_limit)}</td>
+    <td class="muted">${p.requests_limit || p.tokens_limit ? when(p.resets_at) : ""}</td>
+    <td>${p.private_ok ? '<span class="chip accent">private ok</span>' : '<span class="muted">open only</span>'}</td>
+  </tr>`).join("");
+  $("queue").textContent = `${queue.queued} queued, ${queue.running} running`;
+}
+
+function renderRouting(r, pool) {
+  const status = Object.fromEntries(pool.map((p) => [p.name, p.status]));
+  $("providers").innerHTML = Object.entries(r.providers).map(([n, p]) => `<tr>
+    <td><b>${esc(n)}</b>${p.overridden ? ' <span class="chip">override</span>' : ""}</td>
+    <td><label class="toggle"><input type="checkbox" data-p="${esc(n)}" data-k="enabled" ${p.enabled ? "checked" : ""}> on</label></td>
+    <td><label class="toggle"><input type="checkbox" data-p="${esc(n)}" data-k="private_ok" ${p.private_ok ? "checked" : ""}> private ok</label></td>
+  </tr>`).join("");
+  $("classes").innerHTML = Object.entries(r.classes).map(([c, k]) => `<div>
+    <h3>${esc(c)}${k.overridden ? ' <span class="chip">override</span>' : ""}</h3>
+    <ol>${k.order.map((t, i) => {
+      const prov = t.split(":")[0], off = !r.providers[prov].enabled;
+      return `<li class="${off ? "off" : ""}" title="${esc(t)} (${esc(status[prov])})">
+        <span class="mono">${esc(t)}</span>
+        <button class="small" data-c="${esc(c)}" data-i="${i}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="move up">↑</button>
+        <button class="small" data-c="${esc(c)}" data-i="${i}" data-d="1" ${i === k.order.length - 1 ? "disabled" : ""} aria-label="move down">↓</button>
+      </li>`;
+    }).join("")}</ol></div>`).join("");
+  $("reset").disabled = !r.has_overrides;
+  for (const el of document.querySelectorAll("#providers input")) {
+    el.onchange = async () => { await post("/api/routing", {provider: el.dataset.p, [el.dataset.k]: el.checked}); refresh(true); };
+  }
+  for (const el of document.querySelectorAll("#classes button")) {
+    el.onclick = async () => {
+      const order = [...r.classes[el.dataset.c].order], i = +el.dataset.i, j = i + +el.dataset.d;
+      [order[i], order[j]] = [order[j], order[i]];
+      await post("/api/routing", {class: el.dataset.c, order});
+      refresh(true);
+    };
+  }
+}
+
+function renderLog(rows) {
+  $("log").innerHTML = rows.length ? rows.map((r) => `<tr>
+    <td class="muted">${when(r.ts)}</td><td>${esc(r.tool || "")}</td><td>${esc(r.task_class || "")}</td>
+    <td class="mono">${esc(r.provider)}:${esc(r.model)}</td>
+    <td class="num">${r.ok ? num(r.tokens) : ""}</td>
+    <td class="num">${r.ok ? (r.latency_ms / 1000).toFixed(1) + "s" : ""}</td>
+    <td>${r.ok ? '<span class="chip up">ok</span>' : `<span class="err" title="${esc(r.error)}">${esc((r.error || "error").slice(0, 48))}</span>`}</td>
+    <td class="num">${r.saved_usd == null ? "" : usd(r.saved_usd)}</td>
+  </tr>`).join("") : '<tr><td colspan="8" class="empty">No pool requests yet.</td></tr>';
+}
+
+async function refresh(force) {
+  try {
+    const [s, log] = await Promise.all([fetch("/api/state").then((r) => r.json()),
+                                        fetch("/api/log").then((r) => r.json())]);
+    renderWindow(s.window, s.value);
+    renderValue(s.value);
+    renderPool(s.pool, s.queue);
+    // don't redraw the routing controls under the user's cursor on a background poll
+    if (force || !document.querySelector("#routing:hover")) {
+      renderRouting(s.routing, s.pool);
+    }
+    renderLog(log);
+    $("offline").style.display = "none";
+    $("updated").textContent = "updated " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit", second: "2-digit"});
+  } catch (e) {
+    $("offline").style.display = "inline-block";
+  }
+}
+
+$("hit").onclick = async () => {
+  if (confirm("Record that you just hit your Claude limit? This calibrates the window estimate.")) {
+    await post("/api/limit-hit"); refresh();
+  }
+};
+$("reset").onclick = async () => {
+  if (confirm("Drop all routing overrides and go back to headroom.toml?")) {
+    await post("/api/routing/reset"); refresh(true);
+  }
+};
+refresh(true);
+setInterval(() => refresh(false), 5000);
+</script>
+</body>
+</html>

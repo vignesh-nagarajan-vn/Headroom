@@ -106,6 +106,19 @@ def test_status_line_rate_limits_are_ground_truth(usage):
     assert implied[0]["limit_usd"] == pytest.approx(expected_cost() / 0.4)
 
 
+def test_estimate_is_not_frozen_by_a_partial_scan(usage, tmp_path):
+    """A limit message read before the rest of its block was scanned must not pin a low limit."""
+    late = tmp_path / "claude" / "projects" / "other"
+    late.mkdir()
+    lines = FIXTURE.read_text(encoding="utf-8").splitlines()
+    d = json.loads(lines[3])
+    d["message"]["id"] = "msg_other_file"
+    (late / "s.jsonl").write_text(json.dumps(d) + "\n", encoding="utf-8")
+    before = usage.limit_estimate()[0]
+    usage.scan(now=HIT_TS)
+    assert usage.limit_estimate()[0] > before
+
+
 def test_limit_button_records_a_sample(usage):
     usage.record_hit(now=HIT_TS)
     assert usage.limit_estimate()[1] == 2
