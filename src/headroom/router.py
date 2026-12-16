@@ -18,6 +18,7 @@ from .quota import Quota
 from .store import Store
 
 OUTPUT_RESERVE = 1024  # tokens kept free for the answer when max_tokens isn't given
+CHUNK_MAX = 100_000  # largest single request digest builds, even for 1M-token models
 
 
 class PoolExhausted(Exception):
@@ -102,10 +103,35 @@ class Router:
         return self._sems[p.name]
 
     # routing ----------------------------------------------------------------------------
-    async def complete(self, prompt: str, *, system: str | None = None,
-                       task_class: str = "quick", privacy: str = "open",
-                       schema: dict | None = None, max_tokens: int | None = None,
-                       tool: str | None = None, call_id: int | None = None) -> Answer:
+    async def complete(self, prompt: str, *, wait: float = 0, **kw) -> Answer:
+        """Route one request. With `wait`, sleep through a short quota gap (a per-minute
+        limit) instead of failing, as long as it clears within `wait` seconds."""
+        while True:
+            try:
+                return await self._complete(prompt, **kw)
+            except PoolExhausted as e:
+                delay = (e.retry_at - self.quota.clock()) if e.retry_at else None
+                if delay is None or delay > wait:
+                    raise
+                wait -= delay
+                await asyncio.sleep(max(0.5, delay))
+
+    def capacity(self, task_class: str, privacy: str, overhead: int = 0) -> int:
+        """Input tokens the first usable target in a class takes in one request (0: none)."""
+        for spec in self.targets(task_class):
+            name, _, model = spec.partition(":")
+            p = self.provider(name)
+            if self._precheck(p, model, overhead + OUTPUT_RESERVE, privacy)[0]:
+                continue
+            caps = [p.models[model].context, CHUNK_MAX]
+            caps += [x for x in (p.limits.tpm, p.models[model].limits.tpm) if x]
+            return max(0, min(caps) - OUTPUT_RESERVE - overhead)
+        return 0
+
+    async def _complete(self, prompt: str, *, system: str | None = None,
+                        task_class: str = "quick", privacy: str = "open",
+                        schema: dict | None = None, max_tokens: int | None = None,
+                        tool: str | None = None, call_id: int | None = None) -> Answer:
         if task_class not in self.cfg.classes:
             raise ValueError(f"unknown task class {task_class!r}")
         if privacy not in ("open", "private"):

@@ -144,6 +144,12 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_serve(args: argparse.Namespace) -> int:
+    from .server import serve
+
+    return serve()
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m headroom")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -151,6 +157,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--statusline", choices=["yes", "no"], default=None,
                    help="add the Claude Code status line without asking")
     p.set_defaults(fn=cmd_init)
+    sub.add_parser("serve", help="run the server").set_defaults(fn=cmd_serve)
     sub.add_parser("check", help="validate config and ping providers").set_defaults(fn=cmd_check)
     args = ap.parse_args(argv)
     return args.fn(args)

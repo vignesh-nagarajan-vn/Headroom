@@ -24,7 +24,8 @@ CREATE INDEX IF NOT EXISTS calls_ts ON calls (ts);
 CREATE TABLE IF NOT EXISTS jobs (
     id TEXT PRIMARY KEY, kind TEXT NOT NULL, state TEXT NOT NULL, created REAL NOT NULL,
     updated REAL NOT NULL, spec TEXT NOT NULL, total INTEGER NOT NULL DEFAULT 1,
-    done INTEGER NOT NULL DEFAULT 0, output TEXT, error TEXT, call_id INTEGER);
+    done INTEGER NOT NULL DEFAULT 0, output TEXT, error TEXT, call_id INTEGER,
+    not_before REAL NOT NULL DEFAULT 0, started REAL, finished REAL);
 CREATE INDEX IF NOT EXISTS jobs_state ON jobs (state, created);
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
