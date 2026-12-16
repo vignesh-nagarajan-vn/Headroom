@@ -77,7 +77,7 @@ models."openai/gpt-oss-20b" = { context = 131072, limits = { rpm = 10, rpd = 100
 
 # OpenRouter free models (ids ending in :free). checked 2026-12-16
 # 20 requests/minute and 50/day across all free models; 1000/day once $10 of credits has ever
-# been bought. Free-model hosts may log prompts, so never private_ok.
+# been bought. Some free-model hosts may retain prompts, so never private_ok.
 [providers.openrouter]
 base_url = "https://openrouter.ai/api/v1"
 key_env = "OPENROUTER_API_KEY"
