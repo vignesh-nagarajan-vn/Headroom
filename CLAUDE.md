@@ -60,7 +60,6 @@ Tests need no network or keys: providers are an `httpx.MockTransport` (`tests/co
 - Keys for Gemini, Groq, OpenRouter and NVIDIA are set (2026-12-16) and `check` passes. Correct Gemini's limits from https://aistudio.google.com/rate-limit.
 - Enable Lyra when it's built (January 2027); confirm model names and context on its gateway.
 - Check that the status line JSON on this Claude Code version carries `rate_limits` once a session is running.
-- Run `autostart on` on this laptop; it has not been registered yet.
 
 ## Repo map
 
