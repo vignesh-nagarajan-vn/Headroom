@@ -65,6 +65,7 @@ flowchart LR
 - **Tools:** `ask` for short answers, `digest` for questions about files Headroom reads itself, `map` for one prompt over a list, `submit` for longer jobs, `status`/`result`/`cancel` to follow them, and `pool` to see what's free.
 - **Routing:** each task class (`quick`, `bulk`, `long`, `code`) lists targets in order. The router takes the first with quota left that fits the input and privacy level. A 429 or repeated 5xx cools a provider down.
 - **Privacy:** every provider is called through one OpenAI-compatible client. Only `private_ok` providers (Lyra) see private requests. The rest get a copy with keys, tokens and private key blocks masked.
+- **Storage:** every request is logged as it finishes to a SQLite database in your user folder, outside the repo, so the history stays on your machine and is never pushed. Prompts aren't logged.
 - **Value:** Claude Code's transcripts give its usage at API prices. A pool call is worth what Claude would have spent doing the work itself, minus the tool call and result, priced at Sonnet. Both are labeled estimates.
 
 ## Why not OmniRoute

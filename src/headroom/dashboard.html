@@ -108,6 +108,7 @@ tr:last-child td { border-bottom: 0; }
 td.num, th.num { text-align: right; }
 td.num { font-size: 13px; }
 td.name { font-weight: 700; white-space: nowrap; }
+.logo { width: 16px; height: 16px; fill: currentColor; vertical-align: -3px; margin-right: 9px; flex: none; }
 .quota { min-width: 150px; font-family: var(--mono); font-size: 13px; }
 .meter { height: 4px; background: var(--track); margin-top: 7px; border-radius: 2px; overflow: hidden; }
 .meter > i { display: block; height: 100%; background: var(--ink-2); }
@@ -246,6 +247,41 @@ const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : "";
 // providers are config keys; show their proper names
 const NAMES = {lyra: "Lyra", gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter", nvidia: "NVIDIA"};
 const pname = (n) => NAMES[n] || cap(n);
+/* Provider marks from LobeHub lobe-icons, https://github.com/lobehub/lobe-icons
+   The marks are trademarks of their owners and only name each provider here. The server
+   icon for Lyra (and any other provider) is Headroom's own. All are 24x24.
+
+   MIT License
+
+   Copyright (c) 2023 LobeHub
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+*/
+const LOGOS = {
+  gemini: "M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z",
+  groq: "M12.036 2c-3.853-.035-7 3-7.036 6.781-.035 3.782 3.055 6.872 6.908 6.907h2.42v-2.566h-2.292c-2.407.028-4.38-1.866-4.408-4.23-.029-2.362 1.901-4.298 4.308-4.326h.1c2.407 0 4.358 1.915 4.365 4.278v6.305c0 2.342-1.944 4.25-4.323 4.279a4.375 4.375 0 01-3.033-1.252l-1.851 1.818A7 7 0 0012.029 22h.092c3.803-.056 6.858-3.083 6.879-6.816v-6.5C18.907 4.963 15.817 2 12.036 2z",
+  openrouter: "M18.654 3.87a5.087 5.087 0 110 10.174L23.7 19.09c.64.641.187 1.737-.72 1.737H8.48a8.479 8.479 0 010-16.958h10.175zM8.479 7.26a5.087 5.087 0 100 10.176 5.087 5.087 0 000-10.175z",
+  nvidia: "M10.212 8.976V7.62c.127-.01.256-.017.388-.021 3.596-.117 5.957 3.184 5.957 3.184s-2.548 3.647-5.282 3.647a3.227 3.227 0 01-1.063-.175v-4.109c1.4.174 1.681.812 2.523 2.258l1.873-1.627a4.905 4.905 0 00-3.67-1.846 6.594 6.594 0 00-.729.044m0-4.476v2.025c.13-.01.259-.019.388-.024 5.002-.174 8.261 4.226 8.261 4.226s-3.743 4.69-7.643 4.69c-.338 0-.675-.031-1.007-.092v1.25c.278.038.558.057.838.057 3.629 0 6.253-1.91 8.794-4.169.421.347 2.146 1.193 2.501 1.564-2.416 2.083-8.048 3.763-11.24 3.763-.308 0-.603-.02-.894-.048V19.5H24v-15H10.21zm0 9.756v1.068c-3.356-.616-4.287-4.21-4.287-4.21a7.173 7.173 0 014.287-2.138v1.172h-.005a3.182 3.182 0 00-2.502 1.178s.615 2.276 2.507 2.931m-5.961-3.3c1.436-1.935 3.604-3.148 5.961-3.336V6.523C5.81 6.887 2 10.723 2 10.723s2.158 6.427 8.21 7.015v-1.166C5.77 16 4.25 10.958 4.25 10.958h-.002z",
+  // two rack units, each with a status light and a drive slot cut out
+  server: "M5 3h14a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zm3.25 4.5a1.25 1.25 0 10-2.5 0 1.25 1.25 0 002.5 0zM11 6.75v1.5h7v-1.5zM5 13h14a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm3.25 4.5a1.25 1.25 0 10-2.5 0 1.25 1.25 0 002.5 0zM11 16.75v1.5h7v-1.5z",
+};
+const logo = (n) => `<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${LOGOS[n] || LOGOS.server}"/></svg>`;
 // claude-sonnet-5-5 -> Sonnet 5.5
 const cname = (id) => { const m = /^claude-([a-z]+)-(\d+)-(\d+)/.exec(id || "");
   return m ? `${cap(m[1])} ${m[2]}.${m[3]}` : id; };
@@ -329,7 +365,7 @@ function renderPool(pool, queue) {
   $("pool").innerHTML = pool.map((p) => {
     const [cls, glyph] = STATUS[p.status] || ["off", "–"], h = hint(p);
     return `<tr>
-    <td class="name">${esc(pname(p.name))}</td>
+    <td class="name">${logo(p.name)}${esc(pname(p.name))}</td>
     <td><span class="st ${cls}"><b aria-hidden="true">${glyph}</b>${esc(cap(p.status))}</span>${h ? `<span class="hint">${h}</span>` : ""}</td>
     <td class="quota">${meter(p.requests_left, p.requests_limit)}</td>
     <td class="quota">${meter(p.tokens_left, p.tokens_limit)}</td>
@@ -347,7 +383,7 @@ function renderRouting(r, pool) {
     + Object.values(r.classes).filter((c) => c.overridden).length;
   $("r-sum").innerHTML = n ? `<span class="tag">${plural(n, "override")} active</span>` : '<span class="faint small">As configured</span>';
   $("providers").innerHTML = Object.entries(r.providers).map(([name, p]) => `<tr>
-    <td class="name">${esc(pname(name))}${p.overridden ? ' <span class="tag">Overridden</span>' : ""}</td>
+    <td class="name">${logo(name)}${esc(pname(name))}${p.overridden ? ' <span class="tag">Overridden</span>' : ""}</td>
     <td><label><input type="checkbox" data-p="${esc(name)}" data-k="enabled" ${p.enabled ? "checked" : ""}>On</label></td>
     <td><label><input type="checkbox" data-p="${esc(name)}" data-k="private_ok" ${p.private_ok ? "checked" : ""}>Trusted</label></td>
   </tr>`).join("");
