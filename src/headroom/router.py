@@ -260,7 +260,7 @@ class Router:
             else:
                 status = "up"
             out.append({
-                "name": name, "status": status, "private_ok": p.private_ok,
+                "name": name, "status": status, "private_ok": p.private_ok, "key_env": p.key_env,
                 "enabled": p.enabled, "models": list(p.models),
                 "requests_left": left["requests"], "requests_limit": left["requests_limit"],
                 "tokens_left": left["tokens"], "tokens_limit": left["tokens_limit"],

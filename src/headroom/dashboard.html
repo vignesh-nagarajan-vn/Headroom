@@ -6,153 +6,196 @@
 <meta name="headroom-token" content="__TOKEN__">
 <title>Headroom</title>
 <style>
+/* An instrument panel, not a marketing page: neutral surfaces, one ink for the gauges,
+   status colors only for state, and every status paired with a glyph and a word.
+   Type: DIN-style faces that ship with the OS (Bahnschrift on Windows, DIN Alternate on
+   macOS) for figures and headings, so the page needs no web fonts and works offline. */
 :root {
-  --bg: #f7f7f5; --card: #ffffff; --fg: #1d1d1b; --muted: #6b6b66; --faint: #9a9a94;
-  --line: #e6e5e1; --track: #ecebe7; --accent: #2f6f5e; --accent-soft: #e3efe9;
-  --ok: #2f7d4f; --warn: #a86a12; --bad: #b3372e; --off: #8a8a84;
-  --ok-soft: #e4f2e8; --warn-soft: #f7ecd9; --bad-soft: #f6e1de; --off-soft: #eeeeeb;
-  --shadow: 0 1px 2px rgba(0,0,0,.04);
+  --bg: #ffffff; --ink: #191919; --ink-2: #5f5f5f; --ink-3: #8a8a8a;
+  --rule: #e4e4e4; --track: #ececec; --gauge: #191919;
+  --good: #0f7a2c; --warn: #9a5b00; --bad: #c42b2b;
+  --warn-fill: #e39b16; --bad-fill: #dc3c3d;
+  --focus: #1f5fd6;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141413; --card: #1c1c1a; --fg: #e9e8e4; --muted: #a3a29c; --faint: #75746e;
-    --line: #2c2c29; --track: #2a2a27; --accent: #6fbfa5; --accent-soft: #1f3530;
-    --ok: #6cc28c; --warn: #e0a752; --bad: #ec7d71; --off: #8d8c86;
-    --ok-soft: #1d3125; --warn-soft: #3a2e1b; --bad-soft: #3d2320; --off-soft: #262624;
-    --shadow: none;
+    --bg: #151515; --ink: #ededed; --ink-2: #a6a6a6; --ink-3: #777777;
+    --rule: #2e2e2e; --track: #2a2a2a; --gauge: #ededed;
+    --good: #53c556; --warn: #f0b13a; --bad: #f0716b;
+    --warn-fill: #f0b13a; --bad-fill: #e5534b;
+    --focus: #7aa7ff;
   }
 }
 * { box-sizing: border-box; }
 body {
-  margin: 0; background: var(--bg); color: var(--fg);
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-variant-numeric: tabular-nums;
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", -apple-system, "Helvetica Neue", sans-serif;
 }
-main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px; }
-h1 { font-size: 20px; font-weight: 650; margin: 0; letter-spacing: -.01em; }
-h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
-     color: var(--muted); margin: 0 0 12px; }
-.sub { color: var(--muted); font-size: 12.5px; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-@media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-        padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 16px; min-width: 0; }
+.din, h1, h2, .fig { font-family: Bahnschrift, "DIN Alternate", "D-DIN", "Barlow", "Segoe UI", sans-serif; }
+.fig, td.num, .quota { font-variant-numeric: tabular-nums; }
+.mono { font-family: "Cascadia Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 28px 64px; }
+header { display: flex; align-items: baseline; gap: 14px; padding-bottom: 14px;
+         border-bottom: 2px solid var(--ink); }
+h1 { font-size: 22px; font-weight: 700; margin: 0; letter-spacing: .01em; }
+header .where { color: var(--ink-3); }
+header .state { margin-left: auto; color: var(--ink-3); font-size: 13px; text-align: right; }
+#offline { color: var(--bad); }
+#msg { color: var(--bad); margin: 10px 0 0; min-height: 0; }
+#msg:empty { display: none; }
+section { padding: 30px 0 34px; border-bottom: 1px solid var(--rule); }
+section:last-child { border-bottom: 0; }
+h2 { font-size: 17px; font-weight: 600; margin: 0 0 14px; }
+.head { display: flex; align-items: baseline; gap: 12px; }
+.head h2 { margin-right: auto; }
+.top { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 56px;
+        border-bottom: 1px solid var(--rule); }
+.top > section { border-bottom: 0; }
+@media (max-width: 820px) { .top { grid-template-columns: 1fr; gap: 34px; } }
+p { margin: 10px 0 0; }
+.quiet { color: var(--ink-2); }
+.faint { color: var(--ink-3); }
+.small { font-size: 13px; }
+
+/* Claude window: hero figure and a clearance gauge with the 85% line the skill uses */
+.hero { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.hero .fig { font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -.01em; }
+.hero .what { color: var(--ink-2); }
+.gauge { position: relative; height: 12px; margin: 18px 0 6px; background: var(--track); border-radius: 2px; }
+.gauge > i { display: block; height: 100%; background: var(--gauge); border-radius: 2px; }
+.gauge.hot > i { background: var(--warn-fill); }
+.gauge.full > i { background: var(--bad-fill); }
+.gauge .tick { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink-2); }
+.scale { position: relative; height: 18px; font-size: 12px; color: var(--ink-3); }
+.scale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.scale span:first-child { transform: none; }
+.scale span.at { transform: translateX(-100%); padding-right: 8px; }
+.scale span:last-child { transform: translateX(-100%); }
+
+/* Headroom value: one primary figure, the rest recede */
+.value .fig.today { font-size: 44px; font-weight: 700; line-height: 1; }
+dl.periods { display: grid; grid-template-columns: auto auto; justify-content: start;
+             column-gap: 28px; row-gap: 2px; margin: 18px 0 0; }
+dl.periods dt { color: var(--ink-2); }
+dl.periods dd { margin: 0; font-size: 17px; font-weight: 600; text-align: right; }
+
+/* Tables */
 .wide { overflow-x: auto; }
-.grid .card { margin-bottom: 0; }
-.big { font-size: 38px; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
-.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.chip { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 99px;
-        background: var(--off-soft); color: var(--muted); white-space: nowrap; }
-.chip.up { background: var(--ok-soft); color: var(--ok); }
-.chip.cool { background: var(--warn-soft); color: var(--warn); }
-.chip.bad { background: var(--bad-soft); color: var(--bad); }
-.chip.accent { background: var(--accent-soft); color: var(--accent); }
-.bar { height: 6px; background: var(--track); border-radius: 99px; overflow: hidden; }
-.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
-.bar.hot > i { background: var(--warn); }
-.bar.full > i { background: var(--bad); }
-.window-bar { margin: 14px 0 10px; height: 8px; }
-p { margin: 8px 0 0; }
-.note { color: var(--faint); font-size: 12px; margin-top: 12px; }
-.money { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.money div { border-left: 2px solid var(--line); padding-left: 12px; }
-.money b { display: block; font-size: 24px; font-weight: 650; letter-spacing: -.01em; }
-.money span { color: var(--muted); font-size: 12px; }
 table { width: 100%; border-collapse: collapse; }
-th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px;
-     padding: 6px 10px 8px 0; border-bottom: 1px solid var(--line); }
-td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 12.5px;
+     padding: 0 16px 8px 0; border-bottom: 1px solid var(--ink); white-space: nowrap; }
+td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 tr:last-child td { border-bottom: 0; }
 td.num, th.num { text-align: right; }
-.quota { min-width: 150px; }
-.quota .bar { margin-top: 4px; }
-.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
-.muted { color: var(--muted); }
-.scroll { max-height: 460px; overflow: auto; }
-.log td { font-size: 12.5px; padding: 6px 10px 6px 0; }
-.err { color: var(--bad); }
-button { font: inherit; font-size: 12.5px; color: var(--fg); background: var(--card);
-         border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
-button:hover:not(:disabled) { border-color: var(--muted); }
-button:disabled { opacity: .45; cursor: default; }
-button.small { padding: 1px 7px; font-size: 12px; }
-.classes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px;
-           margin-top: 18px; }
-@media (max-width: 900px) { .classes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.classes ol { margin: 0; padding: 0; list-style: none; }
-.classes li { display: flex; align-items: center; gap: 6px; padding: 5px 0;
-              border-bottom: 1px solid var(--line); font-size: 12.5px; }
+td.name { font-weight: 600; }
+.quota { min-width: 140px; }
+.meter { height: 4px; background: var(--track); margin-top: 6px; border-radius: 1px; }
+.meter > i { display: block; height: 100%; background: var(--ink-2); border-radius: 1px; }
+.meter.hot > i { background: var(--warn-fill); }
+.meter.full > i { background: var(--bad-fill); }
+.st { white-space: nowrap; }
+.st b { font-weight: 400; display: inline-block; width: 1.1em; }
+.st.up b { color: var(--good); }
+.st.cool b { color: var(--warn); }
+.st.bad b, .st.bad { color: var(--bad); }
+.st.off { color: var(--ink-3); }
+.hint { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 2px; }
+.log td { padding: 7px 16px 7px 0; font-size: 13px; }
+.scroll { max-height: 480px; overflow: auto; }
+.empty td { color: var(--ink-2); padding: 18px 0; }
+
+/* Controls */
+button { font: inherit; font-size: 13px; color: var(--ink); background: transparent;
+         border: 1px solid var(--ink-3); border-radius: 3px; padding: 4px 10px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { color: var(--ink-3); border-color: var(--rule); cursor: default; }
+button.link { border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px;
+              color: var(--ink-2); }
+button.link:hover { color: var(--ink); }
+button.step { padding: 0 6px; font-size: 12px; line-height: 18px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+input[type=checkbox] { accent-color: var(--ink); margin: 0 6px 0 0; vertical-align: -2px; }
+details > summary { cursor: pointer; color: var(--ink-2); width: max-content; }
+details > summary:hover { color: var(--ink); }
+details[open] > summary { margin-bottom: 18px; }
+.classes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 56px; margin-top: 28px; }
+@media (max-width: 760px) { .classes { grid-template-columns: 1fr; } }
+.classes h3 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.classes ol { margin: 0; padding: 0; list-style: none; counter-reset: n; }
+.classes li { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--rule); }
 .classes li:last-child { border-bottom: 0; }
+.classes li::before { counter-increment: n; content: counter(n); color: var(--ink-3); width: 1.2em; font-size: 12px; }
 .classes li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.classes li.off span { color: var(--faint); text-decoration: line-through; }
-.classes h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
-label.toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-input[type=checkbox] { accent-color: var(--accent); }
-.empty { color: var(--faint); padding: 14px 0; }
-#offline { display: none; }
+.classes li.off span { color: var(--ink-3); text-decoration: line-through; }
+.tag { color: var(--warn); font-size: 12.5px; font-weight: 400; }
 </style>
 </head>
 <body>
 <main>
   <header>
     <h1>Headroom</h1>
-    <div class="sub"><span id="offline" class="chip bad">server not responding</span>
-      <span id="updated"></span></div>
+    <span class="mono where">127.0.0.1:8420</span>
+    <span class="state"><span id="offline" hidden>Can't reach the server. Start it with
+      <span class="mono">uv run python -m headroom serve</span>.</span><span id="updated"></span></span>
   </header>
+  <p id="msg" role="alert"></p>
 
-  <div class="grid">
-    <section class="card" aria-labelledby="h-window">
-      <h2 id="h-window">Claude window</h2>
-      <div class="row"><span class="big" id="w-pct">–</span><span class="chip" id="w-src"></span></div>
-      <div class="bar window-bar" id="w-bar"><i style="width:0"></i></div>
-      <div class="row" style="justify-content:space-between">
-        <span class="muted" id="w-reset"></span>
-        <button id="hit">I just hit my limit</button>
+  <div class="top">
+    <section aria-labelledby="h-window">
+      <h2 id="h-window">Claude's 5-hour window</h2>
+      <div class="hero"><span class="fig" id="w-pct">–</span><span class="what" id="w-what"></span></div>
+      <div class="gauge" id="w-gauge" role="img" aria-label="Claude window used">
+        <i style="width:0"></i><span class="tick" style="left:85%"></span>
       </div>
-      <p id="pro"></p>
-      <div class="note" id="w-note"></div>
+      <div class="scale" aria-hidden="true"><span style="left:0">0</span>
+        <span class="at" style="left:85%">85%: queue work, start nothing new</span><span style="left:100%">limit</span></div>
+      <p class="quiet" id="w-note"></p>
+      <p class="quiet" id="pro"></p>
+      <p><button class="link" id="hit">I just hit my limit</button></p>
     </section>
 
-    <section class="card" aria-labelledby="h-value">
-      <h2 id="h-value">Headroom value</h2>
-      <div class="money">
-        <div><b id="v-today">–</b><span>today</span></div>
-        <div><b id="v-week">–</b><span>this week</span></div>
-        <div><b id="v-month">–</b><span>this month</span></div>
-      </div>
-      <p id="stretch"></p>
-      <div class="note" id="v-note"></div>
+    <section class="value" aria-labelledby="h-value">
+      <h2 id="h-value">Work the pool did</h2>
+      <div class="fig today" id="v-today">–</div>
+      <div class="quiet">today, priced as Claude tokens</div>
+      <dl class="periods">
+        <dt>This week</dt><dd class="fig" id="v-week">–</dd>
+        <dt>This month</dt><dd class="fig" id="v-month">–</dd>
+      </dl>
+      <p class="quiet" id="stretch"></p>
+      <p class="faint small" id="v-note"></p>
     </section>
   </div>
 
-  <section class="card" aria-labelledby="h-pool">
-    <div class="row" style="justify-content:space-between"><h2 id="h-pool">Pool</h2>
-      <span class="sub" id="queue"></span></div>
+  <section aria-labelledby="h-pool">
+    <div class="head"><h2 id="h-pool">Providers</h2><span class="quiet" id="queue"></span></div>
     <div class="wide"><table>
       <thead><tr><th>Provider</th><th>Status</th><th>Requests left today</th>
-        <th>Tokens left today</th><th>Resets</th><th>Private</th></tr></thead>
+        <th>Tokens left today</th><th>Resets</th><th>Private input</th></tr></thead>
       <tbody id="pool"></tbody>
     </table></div>
   </section>
 
-  <section class="card" id="routing" aria-labelledby="h-routing">
-    <div class="row" style="justify-content:space-between"><h2 id="h-routing">Routing</h2>
-      <button id="reset">Reset to config</button></div>
-    <table>
-      <thead><tr><th>Provider</th><th>Enabled</th><th>Trusted with private input</th></tr></thead>
-      <tbody id="providers"></tbody>
-    </table>
-    <div class="classes" id="classes"></div>
-    <div class="note">Changes are stored as overrides in Headroom's database. headroom.toml is never rewritten.</div>
+  <section id="routing" aria-labelledby="h-routing">
+    <details id="routing-box">
+      <summary><h2 id="h-routing" style="display:inline">Routing</h2>
+        <span id="r-sum"></span></summary>
+      <div class="head"><span class="quiet">Overrides live in Headroom's database; headroom.toml is never rewritten.</span>
+        <button id="reset">Reset to config</button></div>
+      <div class="wide"><table style="margin-top:14px">
+        <thead><tr><th>Provider</th><th>Used for routing</th><th>Trusted with private input</th></tr></thead>
+        <tbody id="providers"></tbody>
+      </table></div>
+      <div class="classes" id="classes"></div>
+    </details>
   </section>
 
-  <section class="card" aria-labelledby="h-log">
-    <h2 id="h-log">Log</h2>
+  <section aria-labelledby="h-log">
+    <div class="head"><h2 id="h-log">Recent requests</h2><span class="faint small">last 100, prompts not stored</span></div>
     <div class="scroll wide">
       <table class="log">
         <thead><tr><th>Time</th><th>Tool</th><th>Class</th><th>Provider and model</th>
-          <th class="num">Tokens</th><th class="num">Latency</th><th>Result</th>
+          <th class="num">Tokens</th><th class="num">Time taken</th><th>Result</th>
           <th class="num">Saved</th></tr></thead>
         <tbody id="log"></tbody>
       </table>
@@ -169,6 +212,7 @@ const usd = (x) => x == null ? "–" : x !== 0 && Math.abs(x) < 0.01 ? (x < 0 ? 
   : (x < 0 ? "-$" : "$") + Math.abs(x).toFixed(Math.abs(x) < 10 ? 2 : 0);
 const num = (x) => x == null ? "–" : x >= 1e6 ? (x / 1e6).toFixed(1) + "M"
   : x >= 1e4 ? Math.round(x / 1e3) + "K" : x.toLocaleString();
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 function when(ts) {
   if (!ts) return "";
@@ -178,46 +222,57 @@ function when(ts) {
   return d.toLocaleDateString([], {weekday: "short"}) + " " + t;
 }
 
-function bar(left, limit) {
-  if (limit == null) return '<span class="muted">no daily cap</span>';
+function meter(left, limit) {
+  if (limit == null) return '<span class="faint">no daily cap</span>';
   const pct = Math.max(0, Math.min(100, 100 * left / limit));
   const cls = pct <= 0 ? "full" : pct < 20 ? "hot" : "";
-  return `${num(left)} <span class="muted">of ${num(limit)}</span>
-    <div class="bar ${cls}"><i style="width:${pct}%"></i></div>`;
+  return `${num(left)} <span class="faint">of ${num(limit)}</span>
+    <div class="meter ${cls}"><i style="width:${pct}%"></i></div>`;
 }
 
-const STATUS = {"up": "up", "cooling down": "cool", "out of quota": "bad", "unreachable": "bad"};
+// every status is a glyph plus a word, never color alone
+const STATUS = {
+  "up": ["up", "●"], "cooling down": ["cool", "◐"], "out of quota": ["bad", "○"],
+  "unreachable": ["bad", "✕"], "no key": ["off", "–"], "disabled": ["off", "–"],
+};
+
+function hint(p) {
+  if (p.status === "no key") return p.key_env ? `add ${p.key_env} to secrets.env` : "add its key to secrets.env";
+  if (p.status === "cooling down" || p.status === "unreachable")
+    return (p.cooldown_until ? `retrying at ${when(p.cooldown_until)}` : "") + (p.cooldown_reason ? `: ${p.cooldown_reason}` : "");
+  if (p.status === "out of quota") return p.resets_at ? `back at ${when(p.resets_at)}` : "";
+  return "";
+}
 
 async function post(path, body) {
   const r = await fetch(path, {method: "POST", headers: {"Authorization": "Bearer " + TOKEN,
     "Content-Type": "application/json"}, body: JSON.stringify(body || {})});
-  if (!r.ok) alert((await r.json()).error || r.statusText);
+  $("msg").textContent = r.ok ? "" : "That change didn't go through: "
+    + ((await r.json().catch(() => ({}))).error || r.statusText);
   return r.ok;
 }
 
 function renderWindow(w, v) {
   const pct = w && w.used_pct;
   $("w-pct").textContent = pct == null ? "–" : Math.round(pct) + "%";
-  const src = !w ? "off" : w.source === "status line" ? "from status line"
-    : w.source === "estimate" ? "estimate" : "not calibrated";
-  $("w-src").textContent = src;
-  $("w-src").className = "chip " + (w && w.source === "status line" ? "up" : w && w.source === "estimate" ? "accent" : "");
+  const src = !w ? "" : w.source === "status line" ? "used, from Claude Code's status line"
+    : w.source === "estimate" ? "used, estimated" : "not calibrated yet";
+  const reset = w && w.active && w.resets_at ? `resets ${when(w.resets_at)}` : "no window open";
+  $("w-what").textContent = w ? `${src} · ${reset}` : "";
   const p = Math.min(100, pct || 0);
-  $("w-bar").className = "bar window-bar " + (p >= 100 ? "full" : p >= 85 ? "hot" : "");
-  $("w-bar").firstElementChild.style.width = p + "%";
-  $("w-reset").textContent = w && w.active && w.resets_at ? "Resets " + when(w.resets_at)
-    : "No active 5-hour window";
-  const pro = v.pro;
-  $("pro").innerHTML = `This month, <b>${usd(pro.paid_so_far_usd)}</b> of the ${usd(pro.plan_usd)}
-    Pro plan bought <b>${usd(pro.api_equivalent_usd)}</b> of API-equivalent usage`
-    + (pro.ratio ? ` (${pro.ratio}x).` : ".");
+  $("w-gauge").className = "gauge " + (p >= 100 ? "full" : p >= 85 ? "hot" : "");
+  $("w-gauge").firstElementChild.style.width = p + "%";
+  $("w-gauge").setAttribute("aria-label", pct == null ? "Claude window: unknown" : `Claude window ${Math.round(pct)}% used`);
   $("w-note").textContent = !w ? "" : w.scanning
-    ? "Reading Claude Code's transcripts for the first time; numbers fill in as it goes."
+    ? "Reading Claude Code's transcripts for the first time. The numbers fill in as it goes."
     : w.source === "uncalibrated"
-    ? "The window estimate calibrates the first time you hit the limit (or press the button)."
+    ? "The estimate calibrates the first time you hit the limit, or when you press the button below."
     : w.source === "estimate"
-      ? `Estimate: this window's usage at API prices (${usd(w.block_cost_usd)}) against the median of ${w.samples} recent limit hit${w.samples === 1 ? "" : "s"} (${usd(w.limit_usd_est)}).`
-      : "Reported by Claude Code's status line.";
+    ? `This window has used ${usd(w.block_cost_usd)} at API prices. Your last ${plural(w.samples, "limit hit")} came at a median of ${usd(w.limit_usd_est)}.`
+    : "";
+  const pro = v.pro;
+  $("pro").innerHTML = `This month, ${usd(pro.paid_so_far_usd)} of the ${usd(pro.plan_usd)} plan has bought
+    ${usd(pro.api_equivalent_usd)} of usage at API prices` + (pro.ratio ? ` (${pro.ratio}x).` : ".");
 }
 
 function renderValue(v) {
@@ -225,40 +280,46 @@ function renderValue(v) {
   $("v-today").textContent = usd(h.today.usd);
   $("v-week").textContent = usd(h.week.usd);
   $("v-month").textContent = usd(h.month.usd);
-  $("stretch").innerHTML = v.stretch ? `Headroom stretched Pro by <b>${v.stretch.toFixed(2)}x</b> this month
-    (${h.month.calls} pool call${h.month.calls === 1 ? "" : "s"}, ${num(h.month.pool_tokens)} tokens).`
-    : "No Claude usage recorded this month yet.";
-  $("v-note").textContent = `Estimates: what Claude would have spent doing the pool's work, minus the tool calls, priced at ${h.baseline_model}.`;
+  $("stretch").textContent = !v.stretch ? "No Claude usage recorded this month yet."
+    : h.month.calls ? `That stretches this month's Claude usage by ${v.stretch.toFixed(2)}x, from ${plural(h.month.calls, "pool call")} and ${num(h.month.pool_tokens)} tokens.`
+    : "Nothing has been offloaded this month. Claude sends work here when the headroom skill says it should.";
+  $("v-note").textContent = `Estimate: what Claude would have spent doing the pool's work itself, minus the tool calls, at ${h.baseline_model} prices.`;
 }
 
 function renderPool(pool, queue) {
-  $("pool").innerHTML = pool.map((p) => `<tr>
-    <td><b>${esc(p.name)}</b></td>
-    <td><span class="chip ${STATUS[p.status] || ""}" title="${esc(p.cooldown_reason || "")}">${esc(p.status)}</span>
-      ${p.cooldown_until ? `<span class="muted"> until ${when(p.cooldown_until)}</span>` : ""}</td>
-    <td class="quota">${bar(p.requests_left, p.requests_limit)}</td>
-    <td class="quota">${bar(p.tokens_left, p.tokens_limit)}</td>
-    <td class="muted">${p.requests_limit || p.tokens_limit ? when(p.resets_at) : ""}</td>
-    <td>${p.private_ok ? '<span class="chip accent">private ok</span>' : '<span class="muted">open only</span>'}</td>
-  </tr>`).join("");
-  $("queue").textContent = `${queue.queued} queued, ${queue.running} running`;
+  $("pool").innerHTML = pool.map((p) => {
+    const [cls, glyph] = STATUS[p.status] || ["off", "–"], h = hint(p);
+    return `<tr>
+    <td class="name">${esc(p.name)}</td>
+    <td><span class="st ${cls}"><b aria-hidden="true">${glyph}</b>${esc(p.status)}</span>${h ? `<span class="hint">${esc(h)}</span>` : ""}</td>
+    <td class="quota">${meter(p.requests_left, p.requests_limit)}</td>
+    <td class="quota">${meter(p.tokens_left, p.tokens_limit)}</td>
+    <td class="quiet">${p.requests_limit || p.tokens_limit ? when(p.resets_at) : ""}</td>
+    <td>${p.private_ok ? "trusted" : '<span class="faint">redacted copy only</span>'}</td>
+  </tr>`;
+  }).join("");
+  const up = pool.filter((p) => p.status === "up").length;
+  $("queue").textContent = `${up} of ${pool.length} up · ${queue.queued} queued, ${queue.running} running`;
 }
 
 function renderRouting(r, pool) {
   const status = Object.fromEntries(pool.map((p) => [p.name, p.status]));
-  $("providers").innerHTML = Object.entries(r.providers).map(([n, p]) => `<tr>
-    <td><b>${esc(n)}</b>${p.overridden ? ' <span class="chip">override</span>' : ""}</td>
-    <td><label class="toggle"><input type="checkbox" data-p="${esc(n)}" data-k="enabled" ${p.enabled ? "checked" : ""}> on</label></td>
-    <td><label class="toggle"><input type="checkbox" data-p="${esc(n)}" data-k="private_ok" ${p.private_ok ? "checked" : ""}> private ok</label></td>
+  const n = Object.values(r.providers).filter((p) => p.overridden).length
+    + Object.values(r.classes).filter((c) => c.overridden).length;
+  $("r-sum").innerHTML = n ? `<span class="tag">${plural(n, "override")} active</span>` : '<span class="faint">as configured</span>';
+  $("providers").innerHTML = Object.entries(r.providers).map(([name, p]) => `<tr>
+    <td class="name">${esc(name)}${p.overridden ? ' <span class="tag">overridden</span>' : ""}</td>
+    <td><label><input type="checkbox" data-p="${esc(name)}" data-k="enabled" ${p.enabled ? "checked" : ""}>on</label></td>
+    <td><label><input type="checkbox" data-p="${esc(name)}" data-k="private_ok" ${p.private_ok ? "checked" : ""}>trusted</label></td>
   </tr>`).join("");
   $("classes").innerHTML = Object.entries(r.classes).map(([c, k]) => `<div>
-    <h3>${esc(c)}${k.overridden ? ' <span class="chip">override</span>' : ""}</h3>
+    <h3>${esc(c)}${k.overridden ? ' <span class="tag">reordered</span>' : ""}</h3>
     <ol>${k.order.map((t, i) => {
       const prov = t.split(":")[0], off = !r.providers[prov].enabled;
       return `<li class="${off ? "off" : ""}" title="${esc(t)} (${esc(status[prov])})">
         <span class="mono">${esc(t)}</span>
-        <button class="small" data-c="${esc(c)}" data-i="${i}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="move up">↑</button>
-        <button class="small" data-c="${esc(c)}" data-i="${i}" data-d="1" ${i === k.order.length - 1 ? "disabled" : ""} aria-label="move down">↓</button>
+        <button class="step" data-c="${esc(c)}" data-i="${i}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="move ${esc(t)} up">↑</button>
+        <button class="step" data-c="${esc(c)}" data-i="${i}" data-d="1" ${i === k.order.length - 1 ? "disabled" : ""} aria-label="move ${esc(t)} down">↓</button>
       </li>`;
     }).join("")}</ol></div>`).join("");
   $("reset").disabled = !r.has_overrides;
@@ -277,13 +338,15 @@ function renderRouting(r, pool) {
 
 function renderLog(rows) {
   $("log").innerHTML = rows.length ? rows.map((r) => `<tr>
-    <td class="muted">${when(r.ts)}</td><td>${esc(r.tool || "")}</td><td>${esc(r.task_class || "")}</td>
+    <td class="quiet">${when(r.ts)}</td><td>${esc(r.tool || "")}</td><td>${esc(r.task_class || "")}</td>
     <td class="mono">${esc(r.provider)}:${esc(r.model)}</td>
     <td class="num">${r.ok ? num(r.tokens) : ""}</td>
     <td class="num">${r.ok ? (r.latency_ms / 1000).toFixed(1) + "s" : ""}</td>
-    <td>${r.ok ? '<span class="chip up">ok</span>' : `<span class="err" title="${esc(r.error)}">${esc((r.error || "error").slice(0, 48))}</span>`}</td>
+    <td>${r.ok ? '<span class="st up"><b aria-hidden="true">●</b>ok</span>'
+      : `<span class="st bad" title="${esc(r.error)}"><b aria-hidden="true">✕</b>${esc((r.error || "error").slice(0, 48))}</span>`}</td>
     <td class="num">${r.saved_usd == null ? "" : usd(r.saved_usd)}</td>
-  </tr>`).join("") : '<tr><td colspan="8" class="empty">No pool requests yet.</td></tr>';
+  </tr>`).join("")
+    : '<tr class="empty"><td colspan="8">Nothing offloaded yet. Ask Claude to digest a log or summarize a folder, and the request shows up here.</td></tr>';
 }
 
 async function refresh(force) {
@@ -293,15 +356,16 @@ async function refresh(force) {
     renderWindow(s.window, s.value);
     renderValue(s.value);
     renderPool(s.pool, s.queue);
-    // don't redraw the routing controls under the user's cursor on a background poll
-    if (force || !document.querySelector("#routing:hover")) {
+    // don't redraw the routing controls under the user's cursor or focus on a background poll
+    if (force || !document.querySelector("#routing:hover, #routing:focus-within")) {
       renderRouting(s.routing, s.pool);
     }
     renderLog(log);
-    $("offline").style.display = "none";
+    $("offline").hidden = true;
     $("updated").textContent = "updated " + new Date().toLocaleTimeString([], {hour: "numeric", minute: "2-digit", second: "2-digit"});
   } catch (e) {
-    $("offline").style.display = "inline-block";
+    $("offline").hidden = false;
+    $("updated").textContent = "";
   }
 }
 
