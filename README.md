@@ -4,7 +4,7 @@ Headroom stretches my $20/month Claude Pro plan. Claude Code runs the main sessi
 
 - **Naming:** headroom is the space left under a limit, which is what this buys under Claude's 5-hour cap.
 - **Criteria:** $0 on top of what I already pay; Claude stays the driver; light (one process, one config, five dependencies); private code stays private; visible (dashboard and status line).
-- **Status:** built and tested against a mock provider (62 tests, no network or keys needed). No free provider has been called live yet, because I haven't set up any keys. Lyra joins as a provider once it's built in January 2027.
+- **Status:** running on my laptop with live keys for Gemini, Groq, OpenRouter and NVIDIA, plus 63 tests against a mock provider that need no network or keys. Lyra joins as a provider once it's built in January 2027.
 
 <details>
 <summary><b>Problems I Faced, and What I Did</b></summary>
@@ -14,6 +14,8 @@ Headroom stretches my $20/month Claude Pro plan. Claude Code runs the main sessi
 **Anthropic doesn't publish the Pro limit.** I wanted "% of the 5-hour window used" with no number to divide by. Claude Code's transcripts turned out to record every limit hit with the exact reset time, which pins down the real window boundaries. Headroom prices each window's usage at API rates and takes the median at recent hits as the limit. On my data, ten hits since November land between $19 and $38, seven of them at $31 to $38. When Claude Code's status line reports the real percentage, the dashboard shows that instead of the estimate.
 
 **A calibration bug from reading 2.5 GB of transcripts.** The first scan takes about 40 seconds. My first version stored each limit hit's cost the moment it was read, so hits read before the rest of their window froze in a limit of $3.86 and the dashboard showed the window at 104%. I caught it on the dashboard and changed it to compute those costs from the data every time, with a test that scans a window in two parts.
+
+**Free models retire without notice.** The first live `check` got HTTP 410 for all three NVIDIA models in my preset: gpt-oss-120b, Llama 3.3 70B and GLM-5.3 had reached end of life. I swapped in models from NVIDIA's free endpoint list and made `check` test every configured model, not one per provider. These reasoning models can spend their whole budget thinking and return nothing, so an empty answer now counts as a failure and the router moves on.
 
 **Windows Application Control blocks uv's `.exe` shims.** `pytest.exe` wouldn't start on my laptop, so every command goes through `python -m`, and autostart launches the venv's `pythonw.exe` directly.
 
@@ -84,7 +86,7 @@ Add your free API keys to `secrets.env` in the folder `init` printed (`%APPDATA%
 
 ```
 uv run python -m headroom autostart on      # start at logon with no console window (Windows)
-uv run python -m headroom check             # validate the config and ping each provider
+uv run python -m headroom check             # validate the config and ping every model
 ```
 
 Last, inside Claude Code, install the plugin that adds the tools and the skill:

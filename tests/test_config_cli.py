@@ -78,9 +78,12 @@ def test_check_pings_enabled_providers(cfg, mock):
     cfg.secrets.pop("NVIDIA_API_KEY")
     mock.script["api.groq.com"] = [(429, "slow down", {})]
     client = Client(mock.transport)
-    rows = {r[0]: r for r in asyncio.run(cli.ping_all(cfg, client))}
+    out = asyncio.run(cli.ping_all(cfg, client))
+    rows = {r[0]: r for r in out}
     assert rows["cerebras"][3] == "disabled"
     assert rows["nvidia"][2] == "missing"
     assert rows["groq"][3].startswith("HTTP 429")
     assert rows["gemini"][3].startswith("ok")
     assert all(c["body"]["max_tokens"] == 1 for c in mock.calls)
+    # every model of a provider with a key is pinged, not just the first
+    assert {r[1] for r in out if r[0] == "gemini"} == set(cfg.providers["gemini"].models)

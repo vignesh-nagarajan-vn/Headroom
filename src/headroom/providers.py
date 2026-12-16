@@ -21,6 +21,9 @@ class ChatResult:
     headers: dict[str, str] = field(default_factory=dict)
 
 
+EMPTY = 422  # logged status for a 200 with no answer text, e.g. a reasoning model out of budget
+
+
 class ProviderError(Exception):
     """A failed call. status 0 means the provider could not be reached."""
 
@@ -34,6 +37,10 @@ class ProviderError(Exception):
     @property
     def rate_limited(self) -> bool:
         return self.status == 429
+
+    @property
+    def empty(self) -> bool:
+        return self.status == EMPTY
 
     @property
     def server_error(self) -> bool:
@@ -100,9 +107,14 @@ class Client:
                                 parse_seconds(r.headers.get("retry-after")))
         try:
             data = r.json()
-            text = data["choices"][0]["message"].get("content") or ""
+            choice = data["choices"][0]
+            text = choice["message"].get("content") or ""
         except (ValueError, KeyError, IndexError, TypeError) as e:
             raise ProviderError(provider.name, r.status_code, "malformed response") from e
+        if not text.strip():
+            # reasoning models can spend the whole budget thinking and return no answer
+            raise ProviderError(provider.name, EMPTY,
+                                f"empty answer (finish_reason {choice.get('finish_reason')})")
         usage = data.get("usage") or {}
         prompt_chars = sum(len(str(m.get("content", ""))) for m in messages)
         return ChatResult(

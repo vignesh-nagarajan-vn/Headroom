@@ -53,6 +53,17 @@ def test_429_cools_down_and_falls_through(router, mock, clock):
     assert run(router.complete("hi", task_class="quick")).provider == "groq"
 
 
+def test_empty_answer_falls_through_without_cooldown(router, mock):
+    # a reasoning model that spends its whole budget thinking returns 200 with no content
+    mock.script[GROQ] = [(200, "", {})]
+    a = run(router.complete("hi", task_class="quick"))
+    assert a.provider == "gemini" and a.text == "ok"
+    assert router.quota.cooling("groq") is None
+    rows = router.store.q("SELECT provider, status, error FROM requests ORDER BY id")
+    assert [(r["provider"], r["status"]) for r in rows] == [("groq", 422), ("gemini", 200)]
+    assert "empty answer" in rows[0]["error"]
+
+
 def test_repeated_5xx_cools_down_with_backoff(router, mock, clock):
     mock.script[GROQ] = [(503, "busy", {})]
     run(router.complete("hi"))

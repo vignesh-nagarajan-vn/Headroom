@@ -106,21 +106,29 @@ def offer_statusline(choice: str | None, settings: Path | None = None) -> bool:
 
 
 async def ping_all(cfg: config.Config, client: Client) -> list[tuple[str, str, str, str]]:
-    async def one(p: config.Provider) -> tuple[str, str, str, str]:
-        model = next(iter(p.models))
-        if not p.enabled:
-            return p.name, model, "-", "disabled"
+    """One row per model of each enabled provider with a key, so a retired model shows up."""
+    async def one(p: config.Provider, model: str) -> tuple[str, str, str, str]:
         key = p.key(cfg.secrets)
-        if p.key_env and not key:
-            return p.name, model, "missing", f"set {p.key_env} in secrets.env"
         try:
             r = await client.chat(p, key, model, [{"role": "user", "content": "Say OK"}],
                                   max_tokens=1)
             return p.name, model, "set" if key else "-", f"ok ({r.latency_ms} ms)"
         except ProviderError as e:
+            if e.empty:  # answered, but a reasoning model used the 1-token budget thinking
+                return p.name, model, "set" if key else "-", "ok (reasoning model)"
             return p.name, model, "set" if key else "-", str(e).split(": ", 1)[-1][:70]
 
-    return list(await asyncio.gather(*(one(p) for p in cfg.providers.values())))
+    rows: list = []
+    for p in cfg.providers.values():
+        first = next(iter(p.models))
+        if not p.enabled:
+            rows.append((p.name, first, "-", "disabled"))
+        elif p.key_env and not p.key(cfg.secrets):
+            rows.append((p.name, first, "missing", f"set {p.key_env} in secrets.env"))
+        else:
+            rows.extend(one(p, m) for m in p.models)
+    done = iter(await asyncio.gather(*(r for r in rows if not isinstance(r, tuple))))
+    return [r if isinstance(r, tuple) else next(done) for r in rows]
 
 
 def cmd_check(args: argparse.Namespace) -> int:

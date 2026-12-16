@@ -50,7 +50,7 @@ Environment variables with the same names also work and take priority. Then conf
 uv run python -m headroom check
 ```
 
-`check` validates the config and sends a one-token request to each enabled provider. It reports a missing key, a wrong key or an unreachable server per provider.
+`check` validates the config and sends a one-token request to every model of each enabled provider. It reports a missing key, a wrong key, a retired model or an unreachable server on each row.
 
 ## 3. Fit the config to your machine
 

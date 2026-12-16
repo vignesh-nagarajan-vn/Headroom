@@ -27,6 +27,7 @@ One Python package, one process, one config, one SQLite database. Design and tra
 - Home: `%APPDATA%\Headroom` (`~/.config/headroom` elsewhere, `HEADROOM_HOME` wins) holds the config, secrets, SQLite database and log.
 - Providers are config only: one OpenAI-compatible client. The router walks a task class's targets (`quick`, `bulk`, `long`, `code`) and takes the first that is enabled, private-ok if needed, fits the context, has a key, isn't cooling down and has quota.
 - The `requests` table is both the dashboard log and the quota counters. `calls` records what each tool call cost Claude, for the value math.
+- Most pool models reason: an empty answer is a failure (logged 422) and falls through. `check` pings every model, since free models retire without notice (NVIDIA's gpt-oss, Llama 3.3 and GLM-5.3 did).
 - Claude usage comes from `~/.claude/projects/**/*.jsonl` (or `CLAUDE_CONFIG_DIR`), read incrementally by byte offset.
 
 ## Commands
@@ -37,7 +38,7 @@ uv run python -m pytest -q
 uv run ruff check .
 uv run python -m headroom init      # config, secrets.env, token
 uv run python -m headroom serve
-uv run python -m headroom check     # validate config, ping each enabled provider
+uv run python -m headroom check     # validate config, ping every model of each provider
 uv run python -m headroom autostart on|off
 ```
 
@@ -56,7 +57,7 @@ Tests need no network or keys: providers are an `httpx.MockTransport` (`tests/co
 
 ## Open work
 
-- Add keys and run `check`; no provider has been called live yet. Correct Gemini's limits from https://aistudio.google.com/rate-limit.
+- Keys for Gemini, Groq, OpenRouter and NVIDIA are set (2026-12-16) and `check` passes. Correct Gemini's limits from https://aistudio.google.com/rate-limit.
 - Enable Lyra when it's built (January 2027); confirm model names and context on its gateway.
 - Check that the status line JSON on this Claude Code version carries `rate_limits` once a session is running.
 - Run `autostart on` on this laptop; it has not been registered yet.

@@ -29,13 +29,13 @@ overhead_tokens = 400               # Claude's own cost per pool call: the tool 
 # Task classes: ordered provider:model targets. The router takes the first target that is
 # enabled, not cooling down, has quota left, fits the context, and is allowed for the privacy level.
 [classes]
-quick = ["groq:openai/gpt-oss-120b", "gemini:gemini-3.8-flash", "nvidia:openai/gpt-oss-120b",
+quick = ["groq:openai/gpt-oss-120b", "gemini:gemini-3.8-flash", "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
          "openrouter:z-ai/glm-5.3:free", "lyra:lyra-main"]
-bulk = ["lyra:lyra-bulk", "groq:openai/gpt-oss-20b", "nvidia:meta/llama-3.3-70b-instruct",
+bulk = ["lyra:lyra-bulk", "groq:openai/gpt-oss-20b", "nvidia:nvidia/nemotron-3.5-lightning-30b-a3b",
         "gemini:gemini-3.8-flash", "cerebras:gpt-oss-120b"]
 long = ["gemini:gemini-3.8-flash", "gemini:gemini-4-hydrogen", "openrouter:z-ai/glm-5.3:free",
         "openrouter:nvidia/nemotron-3.5-lightning:free", "lyra:lyra-main"]
-code = ["openrouter:z-ai/glm-5.3:free", "nvidia:z-ai/glm-5.3", "groq:openai/gpt-oss-120b",
+code = ["openrouter:z-ai/glm-5.3:free", "nvidia:z-ai/glm-5.3-flash", "groq:openai/gpt-oss-120b",
         "gemini:gemini-3.8-flash", "lyra:lyra-main"]
 
 # Providers. Every one is an OpenAI-compatible chat completions API, so any other such API can
@@ -88,14 +88,16 @@ models."google/gemma-4-31b-it:free" = { context = 262144 }
 
 # NVIDIA NIM (build.nvidia.com). checked 2026-12-16
 # 40 requests/minute per account. NVIDIA's docs give no number; this is the figure its
-# developer forum reports. Context sizes are not listed, so these are cautious.
+# developer forum reports. The hosted API's context isn't listed (the Nemotron model cards
+# say up to 1M), so these are cautious. gpt-oss, Llama 3.3 and GLM-5.3 here reached end of life
+# in 2026. All three are reasoning models.
 [providers.nvidia]
 base_url = "https://integrate.api.nvidia.com/v1"
 key_env = "NVIDIA_API_KEY"
 limits = { rpm = 40 }
-models."openai/gpt-oss-120b" = { context = 131072 }
-models."meta/llama-3.3-70b-instruct" = { context = 131072 }
-models."z-ai/glm-5.3" = { context = 131072 }
+models."nvidia/nemotron-3-ultra-550b-a55b" = { context = 131072 }
+models."nvidia/nemotron-3.5-lightning-30b-a3b" = { context = 131072 }
+models."z-ai/glm-5.3-flash" = { context = 131072 }
 
 # Cerebras. checked 2026-12-16
 # No lasting free tier: $5 of trial credits after adding a payment method, gone after 30 days.
