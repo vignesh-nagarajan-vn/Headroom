@@ -153,7 +153,7 @@ async def _client(app, host="127.0.0.1:8420", **headers):
                              headers=headers)
 
 
-def test_guard_checks_host_origin_and_token(cfg, mock):
+def test_guard_checks_host_origin_and_token(cfg, mock, caplog):
     app = build_app(make(cfg, mock), "tok", background=False)
 
     async def go():
@@ -162,6 +162,7 @@ def test_guard_checks_host_origin_and_token(cfg, mock):
             assert (await c.post("/mcp", json={})).status_code == 401
             r = await c.post("/mcp", json={}, headers={"Authorization": "Bearer nope"})
             assert r.status_code == 401
+            assert "refused POST /mcp" in caplog.text and "nope" not in caplog.text
         async with await _client(app, host="evil.example:8420") as c:
             assert (await c.get("/healthz")).status_code == 421
         async with await _client(app, Authorization="Bearer tok") as c:

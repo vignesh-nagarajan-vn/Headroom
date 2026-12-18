@@ -34,7 +34,8 @@ quick = ["groq:openai/gpt-oss-120b", "gemini:gemini-3.8-flash", "nvidia:nvidia/n
 bulk = ["lyra:lyra-bulk", "groq:openai/gpt-oss-20b", "nvidia:nvidia/nemotron-3.5-lightning-30b-a3b",
         "gemini:gemini-3.8-flash"]
 long = ["gemini:gemini-3.8-flash", "gemini:gemini-4-hydrogen", "openrouter:z-ai/glm-5.3:free",
-        "openrouter:nvidia/nemotron-3.5-lightning:free", "lyra:lyra-main"]
+        "openrouter:nvidia/nemotron-3.5-lightning:free", "nvidia:nvidia/nemotron-3-ultra-550b-a55b",
+        "lyra:lyra-main"]
 code = ["openrouter:z-ai/glm-5.3:free", "nvidia:z-ai/glm-5.3-flash", "groq:openai/gpt-oss-120b",
         "gemini:gemini-3.8-flash", "lyra:lyra-main"]
 

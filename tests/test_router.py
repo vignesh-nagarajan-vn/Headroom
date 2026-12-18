@@ -31,6 +31,9 @@ def router(cfg, mock, clock, tmp_path):
     return Router(cfg, store, Client(mock.transport), Quota(cfg, store, clock))
 
 
+GPT = "openai/gpt-oss-120b"
+
+
 def run(coro):
     return asyncio.run(coro)
 
@@ -45,7 +48,7 @@ def test_429_cools_down_and_falls_through(router, mock, clock):
     mock.script[GROQ] = [(429, "slow down", {"retry-after": "30"})]
     a = run(router.complete("hi", task_class="quick"))
     assert a.provider == "gemini"
-    assert router.quota.cooling("groq").until == clock.t + 30
+    assert router.quota.cooling("groq", GPT).until == clock.t + 30
     mock.script.pop(GROQ)
     run(router.complete("hi", task_class="quick"))
     assert [c["host"] for c in mock.calls] == [GROQ, GEMINI, GEMINI]  # groq skipped
@@ -58,7 +61,7 @@ def test_empty_answer_falls_through_without_cooldown(router, mock):
     mock.script[GROQ] = [(200, "", {})]
     a = run(router.complete("hi", task_class="quick"))
     assert a.provider == "gemini" and a.text == "ok"
-    assert router.quota.cooling("groq") is None
+    assert router.quota.cooling("groq", GPT) is None
     rows = router.store.q("SELECT provider, status, error FROM requests ORDER BY id")
     assert [(r["provider"], r["status"]) for r in rows] == [("groq", 422), ("gemini", 200)]
     assert "empty answer" in rows[0]["error"]
@@ -67,12 +70,35 @@ def test_empty_answer_falls_through_without_cooldown(router, mock):
 def test_repeated_5xx_cools_down_with_backoff(router, mock, clock):
     mock.script[GROQ] = [(503, "busy", {})]
     run(router.complete("hi"))
-    assert router.quota.cooling("groq") is None  # one 5xx is not enough
+    assert router.quota.cooling("groq", GPT) is None  # one 5xx is not enough
     run(router.complete("hi"))
-    first = router.quota.cooling("groq").until - clock.t
+    first = router.quota.cooling("groq", GPT).until - clock.t
     clock.t += first + 1
     run(router.complete("hi"))
-    assert router.quota.cooling("groq").until - clock.t == first * 2
+    assert router.quota.cooling("groq", GPT).until - clock.t == first * 2
+
+
+def test_one_overloaded_model_leaves_the_providers_others_up(router, mock):
+    mock.script[GEMINI] = [(429, "busy", {}), (200, "ok", {})]
+    a = run(router.complete("hi", task_class="long"))
+    assert (a.provider, a.model) == ("gemini", "gemini-4-hydrogen")
+    assert router.quota.cooling("gemini") is None
+    assert {p["name"]: p["status"] for p in router.pool_state()}["gemini"] == "up"
+
+
+def test_short_retry_after_backs_off_when_it_keeps_failing(router, mock, clock):
+    mock.script[GROQ] = [(429, "busy", {"retry-after": "5"})]
+    waits = []
+    for _ in range(4):
+        run(router.complete("hi"))
+        waits.append(router.quota.cooling("groq", GPT).until - clock.t)
+        clock.t += waits[-1] + 1
+    assert waits == [5, 15, 30, 60]
+
+
+def test_long_class_reaches_nvidia_when_gemini_and_openrouter_are_busy(router, mock):
+    mock.script[GEMINI] = mock.script["openrouter.ai"] = [(429, "busy", {})]
+    assert run(router.complete("hi", task_class="long")).provider == "nvidia"
 
 
 def test_unreachable_lyra_shows_as_unreachable(router, mock):

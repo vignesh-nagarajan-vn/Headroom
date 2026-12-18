@@ -54,7 +54,8 @@ def cmd_init(args: argparse.Namespace) -> int:
             sec_path.write_text(SECRETS_TEMPLATE.format(token=token), encoding="utf-8")
         print(f"wrote {sec_path} with a new token")
 
-    print("\nSet the token for Claude Code (then restart it):")
+    print("\nSet the token for Claude Code, then quit Claude fully and reopen it (desktop app: quit"
+          " from the tray; terminal: open a new window). A new session alone won't see it:")
     if sys.platform == "win32":
         print(f"  setx HEADROOM_TOKEN {token}")
     else:

@@ -30,26 +30,38 @@ class Quota:
         self.cfg = cfg
         self.store = store
         self.clock = clock
-        self.cool: dict[str, Cooldown] = {}
+        # (provider, model), or (provider, None) for the whole provider
+        self.cool: dict[tuple[str, str | None], Cooldown] = {}
         # (provider, model) -> {"requests": (remaining, until), "tokens": (remaining, until)}
         self.live: dict[tuple[str, str], dict[str, tuple[int, float]]] = {}
 
     # cooldowns ---------------------------------------------------------------------------
-    def cooling(self, provider: str) -> Cooldown | None:
-        c = self.cool.get(provider)
-        return c if c and c.until > self.clock() else None
+    def cooling(self, provider: str, model: str | None = None) -> Cooldown | None:
+        """The cooldown holding back one model or, without a model, the whole provider:
+        it is unreachable, or every one of its models is cooling down."""
+        now = self.clock()
 
-    def success(self, provider: str) -> None:
-        c = self.cool.get(provider)
-        if c:
-            c.failures = c.server_errors = 0
-            c.unreachable = False
-            c.until = 0.0
+        def active(key: str | None) -> Cooldown | None:
+            c = self.cool.get((provider, key))
+            return c if c and c.until > now else None
 
-    def failure(self, err: ProviderError) -> None:
-        """429: cool down (Retry-After, else exponential backoff). Unreachable: cool down.
-        Other 5xx: cool down once they repeat. 4xx: the request's fault, no cooldown."""
-        c = self.cool.setdefault(err.provider, Cooldown())
+        if whole := active(None):
+            return whole
+        if model is not None:
+            return active(model)
+        models = [active(m) for m in self.cfg.providers[provider].models]
+        return min(models, key=lambda c: c.until) if models and all(models) else None
+
+    def success(self, provider: str, model: str) -> None:
+        self.cool.pop((provider, None), None)
+        self.cool.pop((provider, model), None)
+
+    def failure(self, err: ProviderError, model: str) -> None:
+        """Unreachable: cool the provider down. 429, or a 5xx that repeats: cool that model
+        down, since free models get overloaded one at a time. Other 4xx: the request's fault,
+        no cooldown. Retry-After is trusted once, then backoff sets the minimum wait."""
+        key = (err.provider, None if err.status == 0 else model)
+        c = self.cool.setdefault(key, Cooldown())
         if err.rate_limited:
             reason = "rate limited"
         elif err.status == 0:
@@ -62,8 +74,12 @@ class Quota:
         else:
             return
         c.failures += 1
-        wait = err.retry_after if err.retry_after is not None else min(
-            BACKOFF_MAX, BACKOFF_BASE * 2 ** (c.failures - 1))
+        if err.retry_after is None:
+            wait = min(BACKOFF_MAX, BACKOFF_BASE * 2 ** (c.failures - 1))
+        elif c.failures == 1:
+            wait = err.retry_after
+        else:
+            wait = max(err.retry_after, min(BACKOFF_MAX, BACKOFF_BASE * 2 ** (c.failures - 2)))
         c.until = self.clock() + wait
         c.unreachable = err.status == 0
         c.reason = reason
@@ -102,7 +118,7 @@ class Quota:
     def blocked(self, p: Provider, model: str, est_tokens: int) -> tuple[str, float] | None:
         """Why this target can't take a request of est_tokens now, and when that clears."""
         now = self.clock()
-        if c := self.cooling(p.name):
+        if c := self.cooling(p.name, model):
             return ("unreachable" if c.unreachable else "cooling down"), c.until
         for kind, need in (("requests", 1), ("tokens", est_tokens)):
             live = self._live(p.name, model, kind)

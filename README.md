@@ -1,10 +1,10 @@
 # Headroom
 
-Headroom stretches my $20/month Claude Pro plan. Claude Code runs the main session, and Headroom gives it a pool of free compute to hand side work to: [Lyra](https://github.com/vignesh-nagarajan-vn/Lyra-Server), the home GPU server I'm building, plus a few model APIs' free tiers. Claude decides what to offload, Headroom sends each request to a provider with free quota left, and a dashboard shows how far the pool stretches the plan, in dollars. When my 5-hour limit runs out, the main session pauses, but jobs already queued in Headroom keep running, so their results are waiting when the limit resets. It's the same idea as my [claude-workflow-skills](https://github.com/vignesh-nagarajan-vn/claude-workflow-skills): don't spend Claude's tokens on work that doesn't need Claude.
+Headroom stretches my $20/month Claude Pro plan. Claude Code runs the main session and hands side work, like digging through big logs or writing first drafts, to a pool of free models: the free tiers of Gemini, Groq, OpenRouter and NVIDIA, plus [Lyra](https://github.com/vignesh-nagarajan-vn/Lyra-Server), the home GPU server I'm building. Jobs already queued keep running when my 5-hour limit pauses Claude.
 
-- **Naming:** headroom is the space left under a limit, which is what this buys under Claude's 5-hour cap.
-- **Criteria:** $0 on top of what I already pay; Claude stays the driver; light (one process, one config, five dependencies); private code stays private; visible (dashboard and status line).
-- **Status:** running on my laptop with live keys for Gemini, Groq, OpenRouter and NVIDIA, plus 63 tests against a mock provider that need no network or keys. Lyra joins as a provider once it's built in January 2027.
+![Headroom dashboard showing the Claude window, pool savings, provider quotas and recent requests](docs/dashboard.png)
+
+*The dashboard with sample data. The pool calls and savings shown are not real usage.*
 
 <details>
 <summary><b>Problems I Faced, and What I Did</b></summary>
@@ -19,20 +19,7 @@ Headroom stretches my $20/month Claude Pro plan. Claude Code runs the main sessi
 
 **Windows Application Control blocks uv's `.exe` shims.** `pytest.exe` wouldn't start on my laptop, so every command goes through `python -m`, and autostart launches the venv's `pythonw.exe` directly.
 
-</details>
-
-<details>
-<summary><b>How It Stacks Up Against the Criteria</b></summary>
-
-<p></p>
-
-| Criterion | Goal | What I did |
-|---|---|---|
-| Free | $0 on top of Pro | Free tiers and my own server, one account each |
-| Claude drives | Claude picks the work | MCP tools Claude calls; no proxy, no login reuse |
-| Light | Few moving parts | One process, one TOML file, five dependencies |
-| Private | No private code leaks | Only Lyra sees private input; secrets redacted |
-| Visible | I see what it's doing | A dashboard plus a one-line Claude status line |
+**The plugin was installed but every connection was refused.** For two days Claude sessions loaded the plugin, yet the pool got no work. Claude's desktop app had been open since before I set Headroom's token, and Windows only gives new environment variables to programs started afterwards, so every connection was refused with a 401 that nothing on my side logged. A reboot fixed it by accident. The server now logs each refusal with the fix. The first real call after that failed too: one overloaded Gemini model had put all of Gemini on hold, so cooldowns are now per model.
 
 </details>
 
@@ -62,15 +49,7 @@ flowchart LR
     Q --> D
 ```
 
-- **Tools:** `ask` for short answers, `digest` for questions about files Headroom reads itself, `map` for one prompt over a list, `submit` for longer jobs, `status`/`result`/`cancel` to follow them, and `pool` to see what's free.
-- **Routing:** each task class (`quick`, `bulk`, `long`, `code`) lists targets in order. The router takes the first with quota left that fits the input and privacy level. A 429 or repeated 5xx cools a provider down.
-- **Privacy:** every provider is called through one OpenAI-compatible client. Only `private_ok` providers (Lyra) see private requests. The rest get a copy with keys, tokens and private key blocks masked.
-- **Storage:** every request is logged as it finishes to a SQLite database in your user folder, outside the repo, so the history stays on your machine and is never pushed. Prompts aren't logged.
-- **Value:** Claude Code's transcripts give its usage at API prices. A pool call is worth what Claude would have spent doing the work itself, minus the tool call and result, priced at Sonnet. Both are labeled estimates.
-
-## Why not OmniRoute
-
-OmniRoute is built to put any coding tool onto hundreds of providers, even replacing Claude. I want Claude to stay the driver and only hand off side work, so Headroom is a small MCP pool Claude calls on purpose: a few providers, one process, and accounting tuned to a $20 Pro plan and my own GPU server. LiteLLM isn't the answer either, since Lyra already runs it as its gateway, and Headroom treats that gateway as just one provider.
+Claude decides what to hand off, so the main session always runs on Claude. `digest` has Headroom read big files itself, `map` runs one prompt over a list, `ask` and `submit` cover short and long jobs. The router picks the first provider with quota left. Free tiers only get a copy with secrets masked, and private work waits for Lyra.
 
 ## Install
 
@@ -83,7 +62,7 @@ uv sync                                     # install into .venv
 uv run python -m headroom init              # config, secrets file and token; prints the setx line
 ```
 
-Add your free API keys to `secrets.env` in the folder `init` printed (`%APPDATA%\Headroom` on Windows), then:
+Run the `setx` line it prints, then quit Claude fully and reopen it, or Headroom will refuse its connection. Add your free API keys to `secrets.env` in the folder `init` printed (`%APPDATA%\Headroom` on Windows), then:
 
 ```
 uv run python -m headroom autostart on      # start at logon with no console window (Windows)
@@ -103,17 +82,3 @@ Once the server is running, the dashboard is at http://127.0.0.1:8420 on this ma
 
 - [Design](docs/design.md): the choices behind Headroom, what each one costs, and what was left out.
 - [Setup](docs/setup.md): running Headroom on your own machine, from free keys to autostart.
-
-## Repo Roadmap
-
-```
-Headroom/
-├── README.md               this page: what Headroom is, how it works, how to install it
-├── CLAUDE.md               working notes for Claude Code: rules, decisions, open work, file map
-├── headroom.example.toml   the config: providers with checked free limits, task classes, prices
-├── .claude-plugin/         plugin marketplace, so Claude Code can install headroom from this repo
-├── plugin/                 the plugin: MCP connection and the headroom-delegate skill
-├── docs/                   design notes and a setup guide for your own machine
-├── src/headroom/           the server: tools, router, quota, jobs, usage, value, dashboard
-└── tests/                  tests against a mock provider and a scrubbed real transcript
-```

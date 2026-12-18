@@ -146,6 +146,8 @@ class Guard:
             given = bearer(headers.get("authorization")) or ""
             if not hmac.compare_digest(given.encode(), self.token.encode()):
                 error = (401, "missing or invalid bearer token")
+                log.warning("refused %s %s: missing or wrong HEADROOM_TOKEN. If this is Claude, "
+                            "quit it fully and reopen it.", method, path)
         if error:
             resp = JSONResponse({"error": error[1]}, error[0],
                                 headers={"WWW-Authenticate": "Bearer"} if error[0] == 401 else {})

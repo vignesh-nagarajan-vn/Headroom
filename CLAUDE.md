@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Agent context for Headroom. Read first every session. Last verified: 2026-12-16.
+Agent context for Headroom. Read first every session. Last verified: 2026-12-18.
 
 ## Rules
 
@@ -29,6 +29,8 @@ One Python package, one process, one config, one SQLite database. Design and tra
 - The `requests` table is both the dashboard log and the quota counters. `calls` records what each tool call cost Claude, for the value math.
 - Most pool models reason: an empty answer is a failure (logged 422) and falls through. `check` pings every model, since free models retire without notice (NVIDIA's gpt-oss, Llama 3.3 and GLM-5.3 did).
 - Claude usage comes from `~/.claude/projects/**/*.jsonl` (or `CLAUDE_CONFIG_DIR`), read incrementally by byte offset.
+- Cooldowns are per model; only an unreachable host cools the whole provider.
+- Claude must be fully quit and reopened after `HEADROOM_TOKEN` is set, or `/mcp` refuses it (`refused POST /mcp` in `headroom.log`).
 
 ## Commands
 
@@ -80,6 +82,7 @@ Headroom/
 │   ├── .mcp.json                HTTP MCP at 127.0.0.1:8420 with ${HEADROOM_TOKEN}
 │   └── skills/headroom-delegate/SKILL.md
 ├── docs/
+│   ├── dashboard.png            README screenshot, sample data
 │   ├── design.md                design choices and trade-offs
 │   └── setup.md                 running Headroom on someone else's machine
 ├── src/headroom/

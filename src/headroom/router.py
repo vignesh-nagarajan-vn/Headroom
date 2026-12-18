@@ -200,11 +200,11 @@ class Router:
                 r = await self.client.chat(p, p.key(self.cfg.secrets), model, messages,
                                            max_tokens)
             except ProviderError as e:
-                self.quota.failure(e)
+                self.quota.failure(e, model)
                 self.store.log_request(provider=p.name, model=model, status=e.status,
                                        error=str(e)[:300], ts=self.quota.clock(), **log)
                 raise
-        self.quota.success(p.name)
+        self.quota.success(p.name, model)
         self.quota.observe(p.name, model, r.headers)
         rid = self.store.log_request(provider=p.name, model=model, status=200,
                                      input_tokens=r.input_tokens, output_tokens=r.output_tokens,

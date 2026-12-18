@@ -21,7 +21,7 @@ uv run python -m headroom init
 
 `init` then offers to add Headroom's status line to Claude Code. It only does so when you have no status line yet, and it backs up `~/.claude/settings.json` first. If you already have one, it prints the setting to add yourself.
 
-Last, it prints a command that sets `HEADROOM_TOKEN` for your user. Run it, then restart Claude Code so it picks the token up. On Windows that's `setx`. On macOS and Linux, add the `export` line to your shell profile.
+Last, it prints a command that sets `HEADROOM_TOKEN` for your user. Run it, then quit Claude fully and reopen it. Programs only see the new variable if they start after it's set, so a new session in an app that was already open still gets refused. On Windows that's `setx`. On macOS and Linux, add the `export` line to your shell profile.
 
 ## 2. Add API keys
 
@@ -123,7 +123,7 @@ In Claude Code:
 /plugin install headroom@headroom
 ```
 
-The plugin adds the MCP connection and the `headroom-delegate` skill, which tells Claude what to offload and what to keep. Run `/mcp` to confirm `headroom` is connected. If it shows an authorization error, Claude Code was started before `HEADROOM_TOKEN` was set: restart it. If you changed `port` in the config, also change it in the plugin's `.mcp.json`.
+The plugin adds the MCP connection and the `headroom-delegate` skill, which tells Claude what to offload and what to keep. Run `/mcp` to confirm `headroom` is connected. If it shows an authorization error, Claude was started before `HEADROOM_TOKEN` was set: quit it fully (the desktop app keeps running in the tray) and reopen it. If you changed `port` in the config, also change it in the plugin's `.mcp.json`.
 
 ## 6. Day to day
 
@@ -138,6 +138,7 @@ When the window passes 85%, the skill has Claude queue longer work with `submit`
 ## Troubleshooting
 
 - **The status line says "Headroom off".** The server isn't running. Start it, or check `headroom.log`.
+- **Headroom is up, but nothing reaches the pool.** Claude is probably being refused. Look for `refused POST /mcp` in `headroom.log`, then quit Claude fully and reopen it.
 - **A tool returns "pool exhausted".** Every target for that task class is out of quota, cooling down or missing a key. The message lists each one and why, and the dashboard's Providers table shows when each resets.
 - **`digest` refuses a path.** It must be absolute and under `allowed_roots`.
 - **A private request fails.** No `private_ok` provider is enabled. That's deliberate: private input never falls back to a free tier.
