@@ -28,10 +28,13 @@ ALLOWED_HOSTS = ("127.0.0.1", "localhost")
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 
 INSTRUCTIONS = """Headroom is a pool of free models (free-tier APIs and a home GPU server) for
-side work, so Claude's own usage goes further. Offload mechanical work whose result is easy to
-check; keep decisions, design and edits yourself. `digest` reads local files itself, so never
-paste file contents. `map` and `submit` queue jobs; poll `status`, then `result`. Call `pool`
-once per session to see what is available and how much of the Claude window is used."""
+side work, so Claude's own usage goes further. Use it by default for mechanical work whose
+result is easy to check: before you read a file over about 200 lines, a log or a diff to answer
+a narrow question, call `digest` with its absolute path instead; for the same prompt over three
+or more items, call `map`; for a first draft or summary, call `ask` or `submit`. Keep decisions,
+design and edits yourself. Never paste file contents into a tool call. `map` and `submit` queue
+jobs; poll `status`, then `result`. Call `pool` once per session to see what is available and
+how much of the Claude window is used. Past 85% used, queue the remaining mechanical work."""
 
 TaskClass = Literal["quick", "bulk", "long", "code"]
 Privacy = Literal["open", "private"]

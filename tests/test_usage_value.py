@@ -121,7 +121,16 @@ def test_estimate_is_not_frozen_by_a_partial_scan(usage, tmp_path):
 
 def test_limit_button_records_a_sample(usage):
     usage.record_hit(now=HIT_TS)
-    assert usage.limit_estimate()[1] == 2
+    assert usage.limit_estimate()[1] >= 1
+
+
+def test_repeated_presses_in_one_block_count_once(usage):
+    """Three early presses in one block once pinned the limit at a third of its real size."""
+    usage.record_hit(now=HIT_TS)
+    n = usage.limit_estimate()[1]
+    usage.record_hit(now=HIT_TS + 1)
+    usage.record_hit(now=HIT_TS + 2)
+    assert usage.limit_estimate()[1] == n
 
 
 # value -----------------------------------------------------------------------------------

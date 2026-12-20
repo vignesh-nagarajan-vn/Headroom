@@ -1,9 +1,11 @@
 ---
 name: headroom-delegate
-description: Offload side work to Headroom, the user's local pool of free models (free-tier APIs plus their Lyra server), through the headroom MCP tools, so their Claude usage goes further. Use for questions about big local files, logs or diffs, the same prompt over many items, first drafts, summaries and first-pass reviews, and whenever the session nears its usage limit. Not for decisions, design, file edits or anything that needs this conversation's context.
+description: Use BEFORE reading any local file over about 200 lines, a log or a diff to answer a narrow question (call digest instead), before running the same prompt over three or more items (call map), before writing a first draft or summary (call ask or submit), and whenever the 5-hour window passes about 85% used. Offloads the work to Headroom, the user's pool of free models, through the headroom MCP tools, so their Claude usage goes further. Not for decisions, design, file edits or anything that needs this conversation's context.
 ---
 
 # Delegating to Headroom
+
+Offloading is the default for the work below, not an option to weigh at the end. Check the table before you open a large file or start a repetitive task.
 
 Headroom's models are free, weaker than you, and see nothing but what a tool call gives them. Offload work that costs you many tokens to read or write and is easy to check. Keep the thinking.
 

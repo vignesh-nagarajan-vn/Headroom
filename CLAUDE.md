@@ -51,7 +51,7 @@ Tests need no network or keys: providers are an `httpx.MockTransport` (`tests/co
 - MCP tools Claude calls on purpose, not a proxy. Single-shot text calls, not agents on free models: free tiers allow 50 to a few hundred requests a day.
 - `digest` reads files itself so Claude never pays to read them. Paths absolute and under `allowed_roots`; secrets-named files never read; byte cap; map-reduce above the target's context, tokens-per-minute or 100K.
 - Only `private_ok` providers (Lyra) see private requests. Everything else gets a redacted copy. One account per provider, documented in the example config.
-- Window "% used" = block cost at API prices / median block cost at the last five limit samples. Limit messages (`usage_limit_reached` with `resetsAt`) pin block boundaries. Status line `rate_limits` win while fresh. Sample costs are computed live, never stored.
+- Window "% used" = block cost at API prices / median block cost at the last five limit samples, one sample per block (the newest), so repeated button presses can't outvote real limit hits. Limit messages (`usage_limit_reached` with `resetsAt`) pin block boundaries. Status line `rate_limits` win while fresh. Sample costs are computed live, never stored.
 - Value is priced at Sonnet 5.5 to stay conservative. Prices include 1-hour cache writes, since transcripts split them out.
 - Dashboard routing changes are SQLite overrides; the TOML is never rewritten.
 - Autostart is a per-user Task Scheduler entry from XML: no admin, no 72-hour limit, runs on battery.
@@ -80,6 +80,7 @@ Headroom/
 ├── plugin/
 │   ├── .claude-plugin/plugin.json
 │   ├── .mcp.json                HTTP MCP at 127.0.0.1:8420 with ${HEADROOM_TOKEN}
+│   ├── hooks/hooks.json         SessionStart reminder to offload by default
 │   └── skills/headroom-delegate/SKILL.md
 ├── docs/
 │   ├── dashboard.png            README screenshot, sample data

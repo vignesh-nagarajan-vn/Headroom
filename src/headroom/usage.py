@@ -236,7 +236,17 @@ class Usage:
     def limit_estimate(self) -> tuple[float | None, int]:
         """Median limit over the most recent samples: limit messages in the transcripts,
         the dashboard button, and status line readings."""
-        rows = self.store.q("SELECT * FROM limit_samples ORDER BY ts DESC LIMIT ?", (SAMPLES,))
+        # One sample per block, the newest: repeated button presses or status line readings in
+        # one block must not outvote real limit hits.
+        seen: set = set()
+        rows = []
+        for r in self.store.q("SELECT * FROM limit_samples ORDER BY ts DESC"):
+            k = r["resets_at"] if r["resets_at"] is not None else r["key"]
+            if k not in seen:
+                seen.add(k)
+                rows.append(r)
+            if len(rows) == SAMPLES:
+                break
         vals = [r["limit_usd"] if r["source"] != "transcript"
                 else self.hit_cost(r["ts"], r["resets_at"]) for r in rows]
         vals = [v for v in vals if v and v > 0]

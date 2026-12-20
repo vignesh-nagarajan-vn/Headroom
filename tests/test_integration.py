@@ -106,3 +106,9 @@ def test_autostart_task_runs_pythonw_without_limits():
     assert "pythonw.exe</Command>" in x and "<Arguments>-m headroom serve</Arguments>" in x
     assert "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>" in x
     assert "<LogonTrigger>" in x and "<RunLevel>LeastPrivilege</RunLevel>" in x
+
+
+def test_session_hook_is_valid_json_command():
+    hooks = json.loads((ROOT / "plugin" / "hooks" / "hooks.json").read_text())["hooks"]
+    cmd = hooks["SessionStart"][0]["hooks"][0]
+    assert cmd["type"] == "command" and "digest" in cmd["command"]

@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo Headroom is connected. Offload mechanical work to its tools by default: digest instead of reading big files or logs, map for the same prompt over many items, ask or submit for first drafts. Call pool once this session. Keep decisions and edits yourself."
+          }
+        ]
+      }
+    ]
+  }
+}
